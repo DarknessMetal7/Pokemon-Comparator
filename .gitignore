@@ -1,0 +1,15 @@
+# Build do 3DS (gerado pelo make / GitHub Actions)
+build/
+*.3dsx
+*.smdh
+*.cia
+*.elf
+*.map
+
+# Ferramentas baixadas/compiladas pelo workflow (bannertool/makerom)
+tools/bannertool
+tools/makerom
+
+# Artefatos locais
+*.bak
+__pycache__/
