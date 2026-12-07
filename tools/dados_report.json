@@ -1,0 +1,19 @@
+{
+  "especies": 1025,
+  "altura_peso_ok": 1025,
+  "learnset_total_golpes": 48036,
+  "learnset_min": 1,
+  "learnset_max": 234,
+  "learnset_media": 46.9,
+  "nome_golpe_max_id": 919,
+  "grupos_versao_usados": {
+    "sword-shield": 85,
+    "brilliant-diamond-shining-pearl": 61,
+    "legends-arceus": 37,
+    "scarlet-violet": 478,
+    "legends-za": 364
+  },
+  "guias": 1025,
+  "guias_sugestao_gerado": 800,
+  "golpes_principais_unidos": 519
+}
