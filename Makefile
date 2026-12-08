@@ -17,6 +17,14 @@ GRAPHICS := gfx
 GFXBUILD := $(BUILD)
 # GFXBUILD = $(BUILD): as imagens convertidas (.t3x) vao para a pasta de
 # build e sao embutidas no executavel como dados (bin2o), sem romfs.
+# Sprites embutidos (romfs): os 1.025 PNGs 96x96 vao em romfs/sprites/
+# (ver tools/sprites.zip + o passo de extracao no build.yml) e sao
+# empacotados no .3dsx pelo 3dsxtool (--romfs, abaixo) e no .cia pelo
+# proprio makerom, que o monta a partir do diretorio (RSF
+# RomFs.RootPath em PokemonComparatorReal.rsf). NUNCA alimentar o
+# makerom com romfs.bin do mkromfs3ds (RomFS "nu", sem IVFC — o
+# makerom rejeita com "[ROMFS ERROR] Invalid RomFS Binary.").
+ROMFS := romfs
 INCLUDES := include
 
 APP_TITLE := Pokémon Comparator
@@ -91,6 +99,13 @@ endif
 
 ifeq ($(strip $(NO_SMDH)),)
 export _3DSXFLAGS += --smdh=$(CURDIR)/$(TARGET).smdh
+endif
+
+# Sprites embutidos (romfs): mesmo padrao do Makefile do PKSM —
+# empacota o diretorio romfs/ dentro do .3dsx. Sem isto, romfsInit()
+# no app nao encontra romfs:/sprites/ e so os sprites do SD aparecem.
+ifneq ($(strip $(ROMFS)),)
+export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
 endif
 
 .PHONY: all clean

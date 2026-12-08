@@ -10,6 +10,11 @@ build/
 tools/bannertool
 tools/makerom
 
+# Sprites embutidos: os 1.025 PNGs em romfs/sprites/ sao gerados a
+# partir de tools/sprites.zip (workflow do Actions, antes do make) —
+# nao vao soltos no repo (o upload web nao aguenta 1.025 arquivos).
+romfs/sprites/
+
 # Artefatos locais
 *.bak
 __pycache__/

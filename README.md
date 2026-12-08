@@ -54,11 +54,11 @@ Requisitos: 3DS com CFW (Luma3DS). Funciona 100% offline.
 
 ## Sprites
 
-Os sprites dos 1025 Pokémon **não cabem na VRAM do 3DS** (só 6 MB), então eles **não vão embutidos** no executável. O app carrega do cartão SD, sob demanda, só o sprite do Pokémon exibido/selecionado (no máximo 2 texturas vivas: lado 1 e lado 2).
+Os sprites dos 1025 Pokémon **vêm EMBUTIDOS no app** (`romfs:/sprites/NNNN.png`, PNGs 96x96, fonte PokeAPI/sprites) — **zero configuração, zero arquivos no SD**. O app carrega do romfs, sob demanda, só o sprite do Pokémon exibido/selecionado (no máximo 2 texturas vivas: lado 1 e lado 2), porque os 1025 sprites **não cabem na VRAM do 3DS** (só 6 MB) — o app nunca carrega o pacote inteiro. O pacote embutido pesa ~1,1 MB, então o `.cia`/`.3dsx` cresce só ~1,1 MB.
 
-**Onde colocar:** `sdmc:/3ds/PokemonComparator/sprites/NNNN.png` — um PNG por espécie, nomeado pelo número da Pokédex com 4 dígitos (ex.: `0001.png` = Bulbasaur, `0025.png` = Pikachu). Formas usam o sprite da espécie base.
+**Sobrescrita opcional no SD:** se você quiser um sprite personalizado para alguma espécie, coloque o PNG em `sdmc:/3ds/PokemonComparator/sprites/NNNN.png` (um PNG por espécie, nomeado pelo número da Pokédex com 4 dígitos — ex.: `0001.png` = Bulbasaur, `0025.png` = Pikachu). O app procura **primeiro no SD e depois no romfs** — o arquivo do SD vence. Formas usam o sprite da espécie base. Sem sprite em nenhum dos dois lugares, o app desenha um **placeholder** (bola + "?") e continua com todas as informações em texto — o app funciona 100% sem sprites.
 
-**Como obter:** use a ferramenta `tools/download_sprites.py` (não baixa nada sozinha — você escolhe os Dex):
+**Como obter sprites personalizados:** use a ferramenta `tools/download_sprites.py` (não baixa nada sozinha — você escolhe os Dex):
 
 ```sh
 python3 tools/download_sprites.py --dex 1-151        # Kanto (sprites dos jogos, via PokeAPI)
@@ -67,7 +67,9 @@ python3 tools/download_sprites.py --dex all --dest ./sprites         # os 1025 (
 python3 tools/download_sprites.py --check --dest ./sprites           # lista o que falta
 ```
 
-Depois copie a pasta para o SD: `sdmc:/3ds/PokemonComparator/sprites/`. Fontes: **PokeAPI/sprites** (sprites dos jogos, 96x96, padrão) e **assets.pokemon.com** (arte oficial da Pokédex, 475x475) — as duas citadas no cabeçalho do script. Também dá para usar o pacote de sprites do **PKSM** (os arquivos têm o mesmo formato PNG por número). Sem o arquivo no SD, o app desenha um **placeholder** (bola + "?") e continua com todas as informações em texto — o app funciona 100% sem sprites.
+Depois copie só os PNGs que quiser sobrescrever para o SD: `sdmc:/3ds/PokemonComparator/sprites/`. Fontes: **PokeAPI/sprites** (sprites dos jogos, 96x96, padrão) e **assets.pokemon.com** (arte oficial da Pokédex, 475x475) — as duas citadas no cabeçalho do script. Também dá para usar o pacote de sprites do **PKSM** (os arquivos têm o mesmo formato PNG por número).
+
+**No repositório:** os 1025 PNGs **não vão soltos** (o upload web não aguenta 1025 arquivos) — vão num zip em `tools/sprites.zip` (mesma estrutura `sprites/NNNN.png`) e são extraídos para `romfs/sprites/` pelo workflow do GitHub Actions **antes** do `make` (ver `.github/workflows/build.yml`, passo "Extrair sprites embutidos p/ romfs", com verificação de contagem = 1025). O diretório `romfs/` local já contém os 1025 PNGs (copiados do projeto irmão Pokémon Save Editor — mesma fonte, mesmos arquivos).
 
 **Detalhe técnico:** o PNG é decodificado com lodepng e reescrito em blocos 8x8 (ordem de Morton), como a GPU do 3DS espera. **Orientação verificada:** o sprite aparece de pé — a escrita e as UVs (`top=1.0`, `bottom=1-h/th`) reproduzem exatamente o layout do conversor tex3ds oficial e do carregador de PNG do Anemone3DS, dois pipelines conhecidos como corretos (ver comentário em `source/sprite.c`). Se mesmo assim aparecer de cabeça para baixo no primeiro teste no 3DS, a correção é trocar `top`/`bottom` em `source/sprite.c` (uma linha só).
 
@@ -92,7 +94,8 @@ Depois copie a pasta para o SD: `sdmc:/3ds/PokemonComparator/sprites/`. Fontes: 
 | Ferramenta | O que faz |
 |---|---|
 | `gerar_dados.py` | Gera `source/dados_extra.c/.h` a partir dos CSVs do PokeAPI + `guias.c` do Pokédex 3DS (`--download` baixa os CSVs; `--csv-dir` aponta para eles) |
-| `download_sprites.py` | Baixa o pacote de sprites para o SD (`--dex 1-151`, `--dex all`, `--source pokeapi`/`official`, `--check` lista o que falta) |
+| `download_sprites.py` | Baixa sprites para sobrescrever os embutidos no SD (`--dex 1-151`, `--dex all`, `--source pokeapi`/`official`, `--check` lista o que falta) |
+| `sprites.zip` | Os 1025 PNGs embutidos (`sprites/NNNN.png`) — extraídos para `romfs/sprites/` pelo workflow antes do `make` |
 | `check_sintaxe.sh` | `gcc -fsyntax-only` com stubs + roda o harness de dados |
 | `check_data.c` | Harness: contagens, 10 espécies conferidas à mão, learnsets, evoluções, sugestões, habilidades, tipos |
 | `stubs/` | Headers mínimos de libctru/citro2d só para a checagem no PC (o build real é no GitHub Actions) |
@@ -110,7 +113,7 @@ Tema escuro, referência a Umbreon/Dark. `icon.png` (48x48), `banner.png` (256x1
 ## Limitações conhecidas
 
 - **Não testado em 3DS real nem em save real** — o primeiro build é no GitHub Actions; o teste no console ainda precisa acontecer.
-- Sprites: só aparecem se os PNGs estiverem no SD no caminho acima; sem eles, placeholder + texto.
+- Sprites: embutidos no romfs — funcionam com zero arquivos no SD; o SD só serve como sobrescrita opcional (ver "Sprites").
 - Orientação do sprite: verificada contra o código-fonte do tex3ds e do Anemone3DS — o sprite aparece de pé, sem correção (ver comentário em `source/sprite.c`).
 - A lista de formas (R) tem 58 entradas; a busca por letra nela só encontra letras que existem em nomes de formas (A, B, G, H, P).
 - Learnset: grupo de versão mais recente (até Legends: Z-A); golpes removidos em jogos mais novos podem não aparecer, exceto os 4 principais (sempre incluídos).
