@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Baixa/prepara o pacote de sprites do Pokémon Comparator.
-Os sprites ficam no cartão SD em sdmc:/3ds/PokemonComparator/sprites/
-com o nome %04d.png (ex.: 0001.png = Bulbasaur). Formas usam o sprite
-da espécie base, então só as 1025 espécies precisam de arquivo.
+"""Baixa/prepara sprites para o Pokémon Comparator.
+Os sprites dos 1025 Pokémon já vão EMBUTIDOS no app (romfs:/sprites/
+— ver tools/sprites.zip); este script serve só para baixar sprites
+PERSONALIZADOS, que vão no cartão SD como sobrescrita opcional em
+sdmc:/3ds/PokemonComparator/sprites/ com o nome %04d.png (ex.:
+0001.png = Bulbasaur). Formas usam o sprite da espécie base, então
+só as 1025 espécies precisam de arquivo.
 
 FONTES (cite sempre que redistribuir o pacote):
   - pokeapi (padrão): sprites dos jogos, redistribuídos pelo projeto
@@ -21,7 +24,8 @@ Uso:
   python3 tools/download_sprites.py --dex 1,25,150 --source official
   python3 tools/download_sprites.py --dex all --dest ./sprites
   python3 tools/download_sprites.py --check --dest ./sprites
-Depois copie a pasta para o SD: sdmc:/3ds/PokemonComparator/sprites/
+Depois copie só os PNGs que quiser sobrescrever para o SD:
+sdmc:/3ds/PokemonComparator/sprites/
 """
 import argparse
 import concurrent.futures
