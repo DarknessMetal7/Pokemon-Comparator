@@ -1,12 +1,33 @@
-/* Pokémon Comparator — Sprites do cartão SD (sob demanda)
+/* Pokémon Comparator — Sprites EMBUTIDOS no romfs (sob demanda)
  * por DarknessMetal7.
  *
- * POR QUE DO SD E NÃO EMBUTIDO: os sprites dos 1025 Pokémon não cabem
- * na VRAM do 3DS (só 6 MB). Em vez disso, o app carrega do SD só o
+ * Os sprites dos 1.025 Pokémon vão EMBUTIDOS no .cia/.3dsx, em
+ * romfs:/sprites/%04d.png (96x96, fonte PokeAPI/sprites — ver
+ * `tools/download_sprites.py`), e o app carrega do romfs só o
  * sprite do Pokémon exibido/selecionado (no máximo 2 texturas vivas:
- * lado 1 e lado 2) e libera ao trocar. Sem o arquivo no SD, o app
- * desenha um placeholder (bola + "?") e continua com todas as
- * informações em texto. O app funciona 100% offline e sem sprites.
+ * lado 1 e lado 2) e libera ao trocar. Sem nenhuma configuração do
+ * usuário, tudo funciona — ZERO arquivos no SD.
+ *
+ * ORDEM DE BUSCA (sprite_carregar): (1) o cartão SD, em
+ * sdmc:/3ds/PokemonComparator/sprites/%04d.png, se o arquivo
+ * existir — é uma sobrescrita OPCIONAL, para sprites
+ * personalizados; (2) senão o romfs embutido. Sem o arquivo em
+ * nenhum dos dois lugares, o app desenha um placeholder (bola +
+ * "?") e continua com todas as informações em texto. O app
+ * funciona 100% offline.
+ *
+ * POR QUE SÓ 2 TEXTURAS VIVAS: os sprites dos 1.025 Pokémon não
+ * cabem na VRAM do 3DS (só 6 MB), então o app nunca carrega o
+ * pacote inteiro — só os sprites dos dois lados. O pacote embutido
+ * pesa ~1,1 MB no romfs (PNGs 96x96), então o .cia/.3dsx cresce só
+ * ~1,1 MB.
+ *
+ * Os PNGs não vão soltos no repositório (o upload web não aguenta
+ * 1.025 arquivos): vão num zip em `tools/sprites.zip` e são
+ * extraídos para `romfs/sprites/` pelo workflow do GitHub Actions
+ * ANTES do make (ver `.github/workflows/build.yml`). O diretório
+ * `romfs/` local já contém os 1.025 PNGs copiados do projeto irmão
+ * (Pokémon Save Editor) — mesma fonte, mesmos arquivos.
  *
  * Como funciona: o lodepng decodifica o PNG para RGBA8 (linha 0 = topo
  * da imagem); o 3DS guarda texturas em blocos 8x8 (ordem de Morton),
@@ -26,7 +47,9 @@
  * cabeça para baixo no teste no 3DS, troque top/bottom aqui (é uma
  * linha só) — mas pelas fontes acima isso não deve acontecer.
  *
- * Caminho: sdmc:/3ds/PokemonComparator/sprites/%04d.png
+ * Caminho (ordem de busca): (1) SD, sobrescrita opcional,
+ * sdmc:/3ds/PokemonComparator/sprites/%04d.png; (2) romfs embutido,
+ * romfs:/sprites/%04d.png (padrão, sem configuração).
  * (ex.: 0001.png = Bulbasaur). Formas usam o sprite da espécie base.
  * O lodepng.c/h é o LodePNG oficial (licença zlib, incluído aqui para
  * o build não depender de pacote portlibs; compilado como C). */
@@ -38,6 +61,7 @@
 #include <string.h>
 
 #define SPRITE_DIR "sdmc:/3ds/PokemonComparator/sprites"
+#define SPRITE_ROMFS_DIR "romfs:/sprites"
 #define SPRITE_TEX_MIN 64
 #define SPRITE_TEX_MAX 1024
 
@@ -48,8 +72,10 @@ static u32 pot_acima(u32 n) {
     return p;
 }
 
-int sprite_carregar(u16 dex, Sprite *sp) {
-    char path[128];
+/* Tenta carregar o PNG de `path` (decodifica e monta a textura).
+ * Retorna 1 e preenche sp se carregou; 0 se o arquivo não existe,
+ * não é PNG válido ou é grande demais. */
+static int tentar_carregar(const char *path, Sprite *sp) {
     unsigned char *rgba = NULL;
     unsigned w = 0, h = 0;
     unsigned erro;
@@ -57,10 +83,6 @@ int sprite_carregar(u16 dex, Sprite *sp) {
     Tex3DS_SubTexture *sub;
     u32 tw, th, i, j;
 
-    if (sp == NULL) return 0;
-    memset(sp, 0, sizeof(*sp));
-
-    snprintf(path, sizeof(path), SPRITE_DIR "/%04d.png", (int)dex);
     erro = lodepng_decode32_file(&rgba, &w, &h, path);
     if (erro != 0 || rgba == NULL || w == 0 || h == 0 ||
         w > SPRITE_TEX_MAX || h > SPRITE_TEX_MAX) {
@@ -107,6 +129,24 @@ int sprite_carregar(u16 dex, Sprite *sp) {
     sp->img.subtex = sub;
     sp->ok = 1;
     return 1;
+}
+
+int sprite_carregar(u16 dex, Sprite *sp) {
+    char path[128];
+
+    if (sp == NULL) return 0;
+    memset(sp, 0, sizeof(*sp));
+
+    /* (1) SD: sobrescrita opcional (sprites personalizados). */
+    snprintf(path, sizeof(path), SPRITE_DIR "/%04d.png", (int)dex);
+    if (tentar_carregar(path, sp)) return 1;
+
+    /* (2) RomFS embutido: padrão, sem configuração do usuário. */
+    snprintf(path, sizeof(path), SPRITE_ROMFS_DIR "/%04d.png", (int)dex);
+    if (tentar_carregar(path, sp)) return 1;
+
+    /* Sem sprite em nenhum lugar: placeholder (sp->ok = 0). */
+    return 0;
 }
 
 void sprite_liberar(Sprite *sp) {

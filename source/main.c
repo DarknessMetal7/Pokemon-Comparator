@@ -37,10 +37,11 @@
  *   (a oculta esta marcada). A de Golpes traz TODOS os golpes que a
  *   especie aprende (learnset do grupo de versao mais recente).
  *
- * Sprites: carregados do cartão SD sob demanda (só o Pokémon
+ * Sprites: EMBUTIDOS no romfs sob demanda (só o Pokémon
  * exibido/selecionado, no máximo 2 texturas vivas) — ver sprite.c.
- * Sem o arquivo no SD, o app desenha um placeholder e continua com
- * todas as informações em texto.
+ * O SD só serve como sobrescrita opcional. Sem sprite em nenhum
+ * lugar, o app desenha um placeholder e continua com todas as
+ * informações em texto.
  *
  * Textos na tela são ASCII de propósito (o app não depende de fonte
  * com acentos). "Pokemon Comparator" = "Pokémon Comparator". */
@@ -50,7 +51,6 @@
 #pragma GCC diagnostic ignored "-Wimplicit-function-declaration"
 #pragma GCC diagnostic ignored "-Wimplicit-int"
 #pragma GCC diagnostic ignored "-Wint-conversion"
-#pragma GCC diagnostic ignored "-Wreturn-mismatch"
 #pragma GCC diagnostic ignored "-Wreturn-type"
 #pragma GCC diagnostic ignored "-Wformat"
 #pragma GCC diagnostic ignored "-Wdiscarded-qualifiers"
@@ -850,6 +850,11 @@ int main(int argc, char *argv[]) {
     botTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     textBuf = C2D_TextBufNew(UI_MAX_LINES * 64);
 
+    /* Monta o romfs embutido (.3dsx/.cia): os sprites dos 1.025
+     * Pokémon vivem em romfs:/sprites/ (ver sprite.c). Sem romfs,
+     * só os sprites do SD aparecem; sem eles, placeholder. */
+    romfsInit();
+
     /* Backgrounds embutidos (top.png / bottom.png via tex3ds/bin2o).
      * Se falhar, o fundo fica azul-escuro sólido (bgOk = 0). */
     sheet = C2D_SpriteSheetLoadFromMem(sprites_t3x, sprites_t3x_size);
@@ -1029,6 +1034,7 @@ int main(int argc, char *argv[]) {
     sprite_liberar(&sprLado[1]);
     if (sheet != NULL) C2D_SpriteSheetFree(sheet);
     if (textBuf != NULL) C2D_TextBufDelete(textBuf);
+    romfsExit();
     C2D_Fini();
     C3D_Fini();
     gfxExit();
