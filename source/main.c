@@ -68,6 +68,7 @@
 #include "data.h"
 #include "dados_extra.h"
 #include "sprite.h"
+#include "bgm.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -855,6 +856,11 @@ int main(int argc, char *argv[]) {
      * só os sprites do SD aparecem; sem eles, placeholder. */
     romfsInit();
 
+    /* Musica de fundo em loop (romfs:/bgm.wav via NDSP, ver bgm.c).
+     * Se o DSP nao estiver disponivel, fica em silencio e o app
+     * continua igual. */
+    bgm_init();
+
     /* Backgrounds embutidos (top.png / bottom.png via tex3ds/bin2o).
      * Se falhar, o fundo fica azul-escuro sólido (bgOk = 0). */
     sheet = C2D_SpriteSheetLoadFromMem(sprites_t3x, sprites_t3x_size);
@@ -1034,6 +1040,7 @@ int main(int argc, char *argv[]) {
     sprite_liberar(&sprLado[1]);
     if (sheet != NULL) C2D_SpriteSheetFree(sheet);
     if (textBuf != NULL) C2D_TextBufDelete(textBuf);
+    bgm_exit();
     romfsExit();
     C2D_Fini();
     C3D_Fini();
