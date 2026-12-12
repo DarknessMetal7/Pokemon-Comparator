@@ -1,103 +1,98 @@
-/* Pokémon Comparator para Nintendo 3DS
- * por DarknessMetal7.
+/* Pokemon Comparator para Nintendo 3DS — por DarknessMetal7.
  *
- * Escolha DOIS Pokémon na tela de baixo e compare lado a lado na tela
- * de cima: sprite, nome, numero na Pokedex, tipos, habilidades, stats
- * base + total, golpes principais e quem leva vantagem de tipo.
+ * RECONSTRUCAO OPCAO A (estilo PKSM, mesmos controles/layout da
+ * Pokedex 3DS edition): a versao anterior funcionava, mas a lista
+ * de texto da tela de baixo era apertada e os sprites saiam cinza
+ * (canais trocados no upload da textura — correcao em sprite.c).
+ * Agora:
+ *  - Tela de baixo: grade de toque 6x5 (30 Pokemon), celula limpa
+ *    so com sprite grande (~40px) + numero; cursor com moldura
+ *    ciano/amarela; selo verde/roxo marca quem ja e o Lado 1/2;
+ *    barrinha lateral de rolagem tocavel/arrastavel; botoes
+ *    Buscar/Formas/Limpar/Ajuda.
+ *  - Tela de cima: comparacao A/B lado a lado — cartao de cada
+ *    lado com sprite grande, nome, numero, tipos, habilidades e
+ *    golpes principais; abaixo, os 6 stats + total com barras e
+ *    o VENCEDOR de cada stat em verde, e a vantagem de tipo
+ *    (melhor STAB de cada lado). O lado ainda vazio mostra a
+ *    PREVIA grande do Pokemon sob o cursor da grade (moldura
+ *    amarela, "A: escolher"), para decidir antes de confirmar.
+ *  - Pagina de detalhes (A num Pokemon ja escolhido): Info
+ *    (altura, peso, BST, tipos, evolucao, sugestao nature/item,
+ *    fraquezas/resistencias/imunidades), Habilidades com a
+ *    descricao em pt-BR e TODOS os golpes; abas de toque na
+ *    tela de baixo.
+ * Este app NAO edita saves e NAO injeta nada: ele so compara.
+ * Por isso NAO ha contorno vermelho nem texto de vitrine aqui
+ * (contorno vermelho e so para editores de save, Editor/Cloner):
+ * especies/formas de qualquer geracao aparecem iguais as demais.
  *
- * O app NÃO edita saves, só compara. Espécies de jogos posteriores
- * aos de 3DS (Gen 8 e 9) entram como VITRINE: aparecem para ver,
- * marcadas como "só vitrine", sem nenhuma função de injeção/clone.
+ * Botoes (convencoes do PKSM, iguais aos da Pokedex):
+ *  D-pad/Circle Pad: cursor na grade | A: escolher p/ o Lado 1,
+ *  depois Lado 2 (A num ja escolhido abre os detalhes) | Toque:
+ *  1o seleciona, 2o no mesmo Pokemon age como o A | L/R: rolar a
+ *  grade de pagina; nos detalhes, trocar de aba | D-pad esq/dir
+ *  nos detalhes: trocar de aba (igual L/R) | Y: buscar por letra
+ *  | X: limpar a selecao | SELECT: trocar os lados | B: voltar
+ *  (limpa o ultimo lado; sem nada, pede confirmacao p/ sair) |
+ *  START: minimizar para o HOME Menu (sem fechar).
  *
- * Controles:
- *   D-pad Cima/Baixo - navegar na lista (1 por 1)
- *   D-pad Esq/Dir    - pular 10
- *   L                - voltar 100
- *   A                - escolher para o lado 1, depois lado 2
- *                      (A de novo troca o lado 2)
- *   A num Pokemon ja escolhido - abre a pagina de DETALHES dele
- *                      (info, habilidades, golpes; B volta)
- *   X                - limpar a seleção (os dois lados)
- *   Y                - busca por letra (Cima/Baixo muda a letra,
- *                      A aplica, B cancela, X limpa o filtro)
- *   B                - voltar (cancela a busca por letra, ou limpa
- *                      o último lado escolhido; nos detalhes, sai)
- *   R                - alternar a lista entre Espécies (1025) e
- *                      Formas (Alola/Galar/Hisui/Paldea, 58)
- *   SELECT           - trocar os lados
- *   START            - minimizar para o HOME Menu (sem fechar)
- *
- * Pagina de DETALHES (A num Pokemon ja escolhido):
- *   L/R              - trocar entre Info / Habilidades / Golpes
- *   D-pad Cima/Baixo - passar as paginas de golpes (16 por pagina)
- *   B                - voltar a comparacao
- *   A tela de Info traz altura, peso, total de stats, tipos,
- *   evolucao, sugestao de nature/item e fraquezas/resistencias.
- *   A de Habilidades traz cada habilidade COM a descricao em pt-BR
- *   (a oculta esta marcada). A de Golpes traz TODOS os golpes que a
- *   especie aprende (learnset do grupo de versao mais recente).
- *
- * Sprites: EMBUTIDOS no romfs sob demanda (só o Pokémon
- * exibido/selecionado, no máximo 2 texturas vivas) — ver sprite.c.
- * O SD só serve como sobrescrita opcional. Sem sprite em nenhum
- * lugar, o app desenha um placeholder e continua com todas as
- * informações em texto.
- *
- * Textos na tela são ASCII de propósito (o app não depende de fonte
- * com acentos). "Pokemon Comparator" = "Pokémon Comparator". */
+ * Sprites EMBUTIDOS no romfs (tools/sprites.zip + build.yml):
+ * cache por pagina da grade (30 pre-reduzidos a 48px, textura
+ * 64x64 = 16 KB cada, ~480 KB) + sprites grandes do cursor e
+ * dos 2 lados (96px, 64 KB cada). Nada e decodificado a cada
+ * movimento: so quando a pagina/lista muda (grade), o cursor
+ * muda (previa) ou um lado muda. Musica dubstep-metal em loop
+ * (romfs:/bgm.wav via NDSP, source/bgm.c) e banner.wav do .cia
+ * seguem como estavam. Texto em ASCII (sem acentos): a fonte
+ * padrao do 3DS pode nao renderizar acentos. */
 
-#pragma GCC diagnostic ignored "-Wmisleading-indentation"
-#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
-#pragma GCC diagnostic ignored "-Wimplicit-function-declaration"
-#pragma GCC diagnostic ignored "-Wimplicit-int"
-#pragma GCC diagnostic ignored "-Wint-conversion"
-#pragma GCC diagnostic ignored "-Wreturn-type"
 #pragma GCC diagnostic ignored "-Wformat"
-#pragma GCC diagnostic ignored "-Wdiscarded-qualifiers"
-#pragma GCC diagnostic ignored "-Wincompatible-pointer-types"
-#pragma GCC diagnostic ignored "-Wpointer-sign"
-#pragma GCC diagnostic ignored "-Wswitch"
-#pragma GCC diagnostic ignored "-Wparentheses"
-#pragma GCC diagnostic ignored "-Wunused-variable"
-#pragma GCC diagnostic ignored "-Wunused-value"
-#pragma GCC diagnostic ignored "-Wunused-function"
-
+#pragma GCC diagnostic ignored "-Wformat-extra-args"
 #include <3ds.h>
 #include <citro2d.h>
-#include "sprites_t3x.h"
+#include "sprites_t3x.h" /* Gerada pelo bin2o no build. */
 #include "data.h"
 #include "dados_extra.h"
-#include "sprite.h"
-#include "bgm.h"
+#include "sprite.h" /* sprites embutidos no romfs (source/sprite.c) */
+#include "bgm.h"    /* musica de fundo em loop via NDSP (source/bgm.c) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define COL_BLUE   C2D_Color32(0x66, 0xAA, 0xFF, 0xFF)
-#define COL_YELLOW C2D_Color32(0xFF, 0xD9, 0x4D, 0xFF)
-#define COL_GREEN  C2D_Color32(0x33, 0xDD, 0x66, 0xFF)
-#define COL_RED    C2D_Color32(0xFF, 0x55, 0x55, 0xFF)
-#define COL_WHITE  C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF)
-#define COL_GRAY   C2D_Color32(0xB0, 0xB8, 0xC8, 0xFF)
-#define COL_DIMGRAY C2D_Color32(0x77, 0x88, 0x99, 0xFF)
-#define COL_PANEL  C2D_Color32(0x00, 0x00, 0x00, 0x8C)
-#define COL_BARBG  C2D_Color32(0x30, 0x38, 0x48, 0xFF)
-#define COL_BARLOSE C2D_Color32(0x8A, 0x94, 0xA6, 0xFF)
-#define COL_CYAN   C2D_Color32(0x4D, 0xD9, 0xFF, 0xFF)
+/* Paleta preto+roxo (Umbreon), a mesma da Pokedex. */
+#define COL_RED     C2D_Color32(255, 82, 82, 255)
+#define COL_GREEN   C2D_Color32(82, 230, 142, 255)
+#define COL_YELLOW  C2D_Color32(255, 214, 64, 255)
+#define COL_CYAN    C2D_Color32(72, 224, 255, 255)
+#define COL_WHITE   C2D_Color32(248, 246, 255, 255)
+#define COL_GRAY    C2D_Color32(190, 181, 220, 255)
+#define COL_PURPLE  C2D_Color32(147, 82, 255, 255)
+#define COL_VIOLET  C2D_Color32(196, 132, 255, 255)
+#define COL_BG      C2D_Color32(7, 5, 18, 255)
+#define COL_OVERLAY C2D_Color32(7, 5, 18, 205)
+#define COL_PANEL   C2D_Color32(18, 13, 38, 242)
+#define COL_PANEL2  C2D_Color32(27, 18, 54, 242)
+#define COL_LINE    C2D_Color32(91, 55, 160, 255)
+#define COL_DARKTXT C2D_Color32(8, 6, 18, 255)
+#define COL_BARBG   C2D_Color32(45, 35, 76, 255)
+#define COL_BARLOSE C2D_Color32(138, 148, 166, 255)
 
-/* ---------- layout ---------- */
-#define TOP_PANEL_Y 42
-#define TOP_STEP 13
-#define TOP_X1 8
-#define TOP_X2 204
-#define SPRITE_PX 40
-#define BOT_STEP 15
-#define BOT_LIST_ROWS 10
-#define DET_MOVE_COLS 2
-#define DET_MOVE_ROWS 8
-#define DET_MOVE_PER_PAGE (DET_MOVE_COLS * DET_MOVE_ROWS)
+/* Cores oficiais dos tipos (RGB). C2D_Color32 nao e expressao
+ * constante: tabela de bytes + helper em runtime. */
+static const u8 TIPO_RGB[NUM_TIPOS][3] = {
+    {168, 167, 122}, {194, 46, 40},   {169, 143, 243}, {163, 62, 161},
+    {226, 191, 101}, {182, 161, 54},  {166, 185, 26},  {115, 87, 151},
+    {183, 183, 206}, {238, 129, 48},  {99, 144, 240},  {122, 199, 76},
+    {247, 208, 44},  {249, 85, 135},  {150, 217, 214}, {111, 53, 252},
+    {112, 87, 70},   {214, 133, 173},
+};
+static u32 tipoCor(u8 t) {
+    const u8 *c = TIPO_RGB[t % NUM_TIPOS];
+    return C2D_Color32(c[0], c[1], c[2], 255);
+}
 
-/* ---------- dados de exibição (espécie ou forma, unificado) ---------- */
+/* ---------- dados de exibicao (especie ou forma, unificado) ---------- */
 typedef struct {
     u16 dex;
     char nome[32];
@@ -106,7 +101,6 @@ typedef struct {
     u8 hp, atk, def, spa, spd, spe;
     char golpes[4][24];
     u8 gen;
-    int vitrine;
     u16 altura_dm; /* decimetros (0.7 m = 7); 0 = sem dado */
     u16 peso_hg;   /* hectogramas (6.9 kg = 69) */
 } DispPoke;
@@ -127,7 +121,6 @@ static void disp_de_especie(int idx, DispPoke *d) {
     snprintf(d->golpes[2], sizeof(d->golpes[2]), "%s", p->golpes[2]);
     snprintf(d->golpes[3], sizeof(d->golpes[3]), "%s", p->golpes[3]);
     d->gen = dex_para_gen(p->dex);
-    d->vitrine = poke_eh_vitrine(p->dex);
     d->altura_dm = ALTURA_DM[p->dex];
     d->peso_hg = PESO_HG[p->dex];
 }
@@ -148,10 +141,13 @@ static void disp_de_forma(int idx, DispPoke *d) {
     snprintf(d->golpes[2], sizeof(d->golpes[2]), "%s", f->golpes[2]);
     snprintf(d->golpes[3], sizeof(d->golpes[3]), "%s", f->golpes[3]);
     d->gen = f->gen;
-    d->vitrine = forma_eh_vitrine(f);
     /* Formas usam altura/peso da especie base (aproximacao; ver README). */
     d->altura_dm = ALTURA_DM[f->dex];
     d->peso_hg = PESO_HG[f->dex];
+}
+
+static int disp_total(const DispPoke *d) {
+    return (int)d->hp + d->atk + d->def + d->spa + d->spd + d->spe;
 }
 
 /* Multiplicador em quartos -> texto ("2x", "0.5x", "0.25x", "1x"...). */
@@ -170,100 +166,164 @@ static const char *mult_texto(u8 q) {
 /* Melhor STAB de "at" contra "df": tipo e multiplicador (em quartos). */
 static void melhor_stab(const DispPoke *at, const DispPoke *df, u8 *tipo, u8 *mult) {
     u8 m1 = tipo_mult(at->tipo1, df->tipo1, df->tipo2);
-    u8 m2 = 0;
     *tipo = at->tipo1; *mult = m1;
     if (at->tipo2 != T_NENHUM) {
-        m2 = tipo_mult(at->tipo2, df->tipo1, df->tipo2);
+        u8 m2 = tipo_mult(at->tipo2, df->tipo1, df->tipo2);
         if (m2 > m1) { *tipo = at->tipo2; *mult = m2; }
     }
 }
 
 /* ---------- estado ---------- */
-static int listMode = 0; /* 0 = espécies, 1 = formas */
+static int listMode = 0; /* 0 = especies, 1 = formas */
 static int viewIdx[1025];
 static int viewCount = 0;
-static int cursor = 0;
-static int scroll = 0;
-static char filterLetter = 0; /* 0 = sem filtro, senão 'A'..'Z' */
+static int viewVersao = 0; /* muda a cada rebuild (invalida cache da grade) */
+static int cursor = 0;     /* posicao dentro da lista filtrada */
+static char filterLetter = 0; /* 0 = sem filtro, senao 'A'..'Z' */
 static int picker = 0;
 static char pickLetter = 'A';
+static int ajudaFixa = 0;
+static int needConfirmExit = 0;
+static int sair = 0;
+static int romfsOk = 0;
 
 typedef struct { int set; int isForma; int idx; } Lado;
 static Lado lado[2];
 static Sprite sprLado[2];
-static DispPoke dispLado[2]; /* último DispPoke resolvido de cada lado */
+static DispPoke dispLado[2]; /* ultimo DispPoke resolvido de cada lado */
 
-/* Página de detalhes: -1 = desligada, 0/1 = lado em detalhes.
+/* Previa do cursor (lado vazio da comparacao + sprite grande). */
+static DispPoke dispCursor;
+static int dispCursorValido = 0;
+static int dispCursorModo = -1;
+static int dispCursorIdx = -1;
+
+/* Pagina de detalhes: -1 = desligada, 0/1 = lado em detalhes.
  * detalhePag: 0 = Info, 1 = Habilidades, 2 = Golpes. */
 static int detalhe = -1;
 static int detalhePag = 0;
 static int detalheMovePage = 0;
+#define DET_MOVE_COLS 2
+#define DET_MOVE_ROWS 8
+#define DET_MOVE_PER_PAGE (DET_MOVE_COLS * DET_MOVE_ROWS)
 
 static char msg[128] = "";
 static u32 msgColor;
-static int needRedraw = 1;
+static void setMsg(const char *m, u32 color) {
+    snprintf(msg, sizeof(msg), "%s", m);
+    msgColor = color;
+}
 
-/* ---------- interface ---------- */
+/* ---------- interface grafica (citro2d, helpers da Pokedex) ---------- */
 static C3D_RenderTarget *topTarget = NULL;
 static C3D_RenderTarget *botTarget = NULL;
-static C2D_SpriteSheet sheet;
-static C2D_Image imgTop, imgBot;
+static C2D_SpriteSheet sheet = NULL;
+static C2D_Image imgTop;
+static C2D_Image imgBot;
 static int bgOk = 0;
 static C2D_TextBuf textBuf = NULL;
+/* Profundidades: texto (0.75) acima de sprite (0.6), selos (0.65) e
+ * molduras; dialogos sobem painel/texto acima do overlay (0.85). */
+static float uiPainelZ = 0.2f;
+static float uiTextoZ = 0.75f;
 
-#define UI_MAX_LINES 96
-#define UI_MAX_LEN 64
-typedef struct {
-    char text[UI_MAX_LEN];
-    u32 color;
-} UiLine;
-static UiLine botLines[UI_MAX_LINES];
-static int botLineCount = 0;
-
-static void truncLine(char *dst, const char *src, int maxLen) {
-    if (dst == NULL || src == NULL) return;
-    snprintf(dst, UI_MAX_LEN, "%s", src);
-    if ((int)strlen(dst) > maxLen) {
-        dst[maxLen] = '\0';
-        if (maxLen >= 3) {
-            dst[maxLen - 1] = '.';
-            dst[maxLen - 2] = '.';
-            dst[maxLen - 3] = '.';
-        }
+static float larguraTexto(const char *texto, float escala) {
+    C2D_Text t;
+    float w = 0.0f, h = 0.0f;
+    if (textBuf == NULL) return (float)strlen(texto) * 15.0f * escala;
+    C2D_TextBufClear(textBuf);
+    C2D_TextParse(&t, textBuf, texto);
+    C2D_TextOptimize(&t);
+    C2D_TextGetDimensions(&t, escala, escala, &w, &h);
+    return w;
+}
+static void desenharTexto(const char *texto, float x, float y, float escala, u32 cor) {
+    C2D_Text t;
+    if (textBuf == NULL || texto[0] == '\0') return;
+    C2D_TextBufClear(textBuf);
+    C2D_TextParse(&t, textBuf, texto);
+    C2D_TextOptimize(&t);
+    C2D_DrawText(&t, C2D_WithColor, x, y, uiTextoZ, escala, escala, cor);
+}
+static void desenharTextoCentro(const char *texto, float cx, float y, float escala, u32 cor) {
+    desenharTexto(texto, cx - larguraTexto(texto, escala) / 2.0f, y, escala, cor);
+}
+static void desenharTextoDireita(const char *texto, float xDir, float y, float escala, u32 cor) {
+    desenharTexto(texto, xDir - larguraTexto(texto, escala), y, escala, cor);
+}
+static void desenharTextoCentroFit(const char *texto, float cx, float y,
+                                   float maxW, float escala, u32 cor) {
+    while (escala > 0.30f && larguraTexto(texto, escala) > maxW) escala -= 0.03f;
+    desenharTextoCentro(texto, cx, y, escala, cor);
+}
+static void desenharTextoFitEsq(const char *texto, float x, float y,
+                                float maxW, float escala, u32 cor) {
+    while (escala > 0.28f && larguraTexto(texto, escala) > maxW) escala -= 0.03f;
+    desenharTexto(texto, x, y, escala, cor);
+}
+static void moldura(float x, float y, float w, float h, u32 cor, float esp) {
+    float z = uiPainelZ + 0.48f;
+    if (z > 0.93f) z = 0.93f;
+    C2D_DrawRectSolid(x, y, z, w, esp, cor);
+    C2D_DrawRectSolid(x, y + h - esp, z, w, esp, cor);
+    C2D_DrawRectSolid(x, y, z, esp, h, cor);
+    C2D_DrawRectSolid(x + w - esp, y, z, esp, h, cor);
+}
+static void painel(float x, float y, float w, float h, u32 fill, u32 borda) {
+    C2D_DrawRectSolid(x, y, uiPainelZ, w, h, fill);
+    moldura(x, y, w, h, borda, 1.0f);
+}
+static void botao(float x, float y, float w, float h, const char *rotulo, int ativo) {
+    painel(x, y, w, h, ativo ? COL_PURPLE : COL_PANEL2, ativo ? COL_CYAN : COL_LINE);
+    desenharTextoCentroFit(rotulo, x + w / 2.0f, y + h / 2.0f - 7.0f, w - 6.0f,
+                           0.48f, COL_WHITE);
+}
+static float pilulaTipo(float x, float y, u8 tipo) {
+    char rot[20];
+    float w;
+    snprintf(rot, sizeof(rot), "%s", TIPO_NOMES[tipo % NUM_TIPOS]);
+    w = larguraTexto(rot, 0.42f) + 16.0f;
+    C2D_DrawRectSolid(x, y, 0.4f, w, 17.0f, tipoCor(tipo));
+    desenharTextoCentro(rot, x + w / 2.0f, y + 2.0f, 0.42f, COL_DARKTXT);
+    return w;
+}
+static void cabecalho(float largura, const char *titulo, const char *sub) {
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.15f, largura, 34.0f, C2D_Color32(13, 8, 31, 245));
+    C2D_DrawRectSolid(0.0f, 34.0f, 0.15f, largura, 2.0f, COL_PURPLE);
+    {
+        float escala = 0.62f;
+        float livre = largura - 20.0f -
+                      ((sub != NULL && sub[0] != '\0') ? larguraTexto(sub, 0.45f) + 12.0f : 0.0f);
+        while (escala > 0.34f && larguraTexto(titulo, escala) > livre) escala -= 0.03f;
+        desenharTexto(titulo, 10.0f, 6.0f, escala, COL_WHITE);
+    }
+    if (sub != NULL && sub[0] != '\0') {
+        desenharTextoDireita(sub, largura - 10.0f, 10.0f, 0.45f, COL_GRAY);
     }
 }
-
-static void addLine(UiLine *lines, int *count, const char *text, u32 color) {
-    if (lines == NULL || count == NULL || text == NULL) return;
-    if (*count >= UI_MAX_LINES) return;
-    truncLine(lines[*count].text, text, UI_MAX_LEN - 1);
-    lines[*count].color = color;
-    (*count)++;
+static void rodape(float largura, const char *texto, u32 cor) {
+    C2D_DrawRectSolid(0.0f, 218.0f, 0.15f, largura, 22.0f, C2D_Color32(11, 7, 27, 245));
+    C2D_DrawRectSolid(0.0f, 218.0f, 0.15f, largura, 1.0f, COL_LINE);
+    desenharTextoCentroFit(texto, largura / 2.0f, 221.0f, largura - 12.0f, 0.42f, cor);
+}
+static void desenharFundo(C2D_Image img, float largura) {
+    if (bgOk != 0) C2D_DrawImageAt(img, 0.0f, 0.0f, 0.0f, NULL, 1.0f, 1.0f);
+    else C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, largura, 240.0f, COL_BG);
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.05f, largura, 240.0f, COL_OVERLAY);
 }
 
-static void drawTextLine(float x, float y, const char *text, u32 color) {
-    C2D_Text t;
-    if (textBuf == NULL || text == NULL || text[0] == '\0') return;
-    C2D_TextBufClear(textBuf);
-    C2D_TextParse(&t, textBuf, text);
-    C2D_TextOptimize(&t);
-    C2D_DrawText(&t, C2D_WithColor, x, y, 0.5f, 0.5f, 0.5f, color);
-}
-
-/* ---------- lista ---------- */
+/* ---------- lista (especies ou formas, com filtro por letra) ---------- */
 static const char *nome_da_entrada(int modo, int idx) {
     if (modo == 0) return POKEDEX[idx].nome;
     return POKE_FORMAS[idx].nome;
 }
-
-static int vitrine_da_entrada(int modo, int idx) {
-    if (modo == 0) return poke_eh_vitrine(POKEDEX[idx].dex);
-    return forma_eh_vitrine(&POKE_FORMAS[idx]);
-}
-
 static u16 dex_da_entrada(int modo, int idx) {
     if (modo == 0) return POKEDEX[idx].dex;
     return POKE_FORMAS[idx].dex;
+}
+static u8 tipo_da_entrada(int modo, int idx) {
+    if (modo == 0) return POKEDEX[idx].tipo1;
+    return POKE_FORMAS[idx].tipo1;
 }
 
 static void rebuildView(void) {
@@ -281,24 +341,176 @@ static void rebuildView(void) {
     }
     if (cursor >= viewCount) cursor = (viewCount > 0) ? viewCount - 1 : 0;
     if (cursor < 0) cursor = 0;
-    if (scroll > cursor) scroll = cursor;
-    if (scroll < 0) scroll = 0;
+    viewVersao++;
 }
 
-static void ajustar_scroll(void) {
-    if (cursor < scroll) scroll = cursor;
-    if (cursor >= scroll + BOT_LIST_ROWS) scroll = cursor - BOT_LIST_ROWS + 1;
-    if (scroll < 0) scroll = 0;
+/* --- Sprites: cache da pagina da grade + sprite grande do cursor ---
+ * Grade 6x5 = 30 pre-reduzidos a 48px (16 KB cada, ~480 KB); o
+ * cache so recarrega quando a pagina OU a lista muda. O sprite
+ * grande do cursor (previa) e os dos 2 lados sao 96px (64 KB). */
+#define GRID_COLS 6
+#define GRID_ROWS 5
+#define GRID_PER_PAGE (GRID_COLS * GRID_ROWS)
+#define GRADE_MAX_SPRITES 30
+#define GRADE_SPRITE_MAX 48
+static Sprite gradeSprites[GRADE_MAX_SPRITES];
+static int gradeSpritesPagina = -1;
+static int gradeSpritesVersao = -1;
+static Sprite spriteGrande;
+static u16 spriteGrandeDex = 0;
+
+static int paginaAtual(void) {
+    if (viewCount <= 0) return 0;
+    return cursor / GRID_PER_PAGE;
+}
+static int totalPaginas(void) {
+    if (viewCount <= 0) return 1;
+    return (viewCount + GRID_PER_PAGE - 1) / GRID_PER_PAGE;
+}
+
+static void carregarPaginaGrade(void) {
+    int pagina = paginaAtual();
+    int base, i;
+    if (gradeSpritesPagina == pagina && gradeSpritesVersao == viewVersao) return;
+    for (i = 0; i < GRADE_MAX_SPRITES; i++) sprite_liberar(&gradeSprites[i]);
+    base = pagina * GRID_PER_PAGE;
+    for (i = 0; i < GRADE_MAX_SPRITES; i++) {
+        int pos = base + i;
+        if (pos >= viewCount) break;
+        sprite_carregar_reduzido(dex_da_entrada(listMode, viewIdx[pos]),
+                                 &gradeSprites[i], GRADE_SPRITE_MAX);
+    }
+    gradeSpritesPagina = pagina;
+    gradeSpritesVersao = viewVersao;
+}
+
+static const Sprite *spriteDaGrade(int pos) {
+    int idx;
+    if (gradeSpritesPagina != paginaAtual() || gradeSpritesVersao != viewVersao) return NULL;
+    idx = pos - gradeSpritesPagina * GRID_PER_PAGE;
+    if (idx < 0 || idx >= GRADE_MAX_SPRITES) return NULL;
+    if (gradeSprites[idx].ok == 0) return NULL;
+    return &gradeSprites[idx];
+}
+
+/* Garante a previa do cursor (dados + sprite grande); so recarrega
+ * quando o Pokemon sob o cursor muda. */
+static void garantirCursor(void) {
+    int idx;
+    u16 dex;
+    if (viewCount <= 0) {
+        dispCursorValido = 0;
+        if (spriteGrandeDex != 0) {
+            sprite_liberar(&spriteGrande);
+            spriteGrandeDex = 0;
+        }
+        return;
+    }
+    idx = viewIdx[cursor];
+    if (!dispCursorValido || dispCursorModo != listMode || dispCursorIdx != idx) {
+        if (listMode == 1) disp_de_forma(idx, &dispCursor);
+        else disp_de_especie(idx, &dispCursor);
+        dispCursorValido = 1;
+        dispCursorModo = listMode;
+        dispCursorIdx = idx;
+    }
+    dex = dispCursor.dex;
+    if (dex != spriteGrandeDex) {
+        sprite_liberar(&spriteGrande);
+        spriteGrandeDex = dex;
+        sprite_carregar(dex, &spriteGrande);
+    }
+}
+
+static void desenharEmblema(u8 tipo, float cx, float cy, float raio) {
+    C2D_DrawCircleSolid(cx, cy, 0.6f, raio, tipoCor(tipo));
+    C2D_DrawCircleSolid(cx, cy, 0.7f, raio * 0.45f, COL_WHITE);
+    C2D_DrawCircleSolid(cx, cy, 0.8f, raio * 0.2f, C2D_Color32(30, 30, 30, 255));
+}
+static void desenharSprite(const Sprite *sp, u8 tipo, float cx, float cy, float tamanho) {
+    if (sp != NULL && sp->ok != 0 && sp->img.subtex != NULL) {
+        C2D_Image img = sp->img;
+        float w = (float)img.subtex->width;
+        float h = (float)img.subtex->height;
+        float maior = (w > h) ? w : h;
+        float s = (maior > 0.0f) ? tamanho / maior : 1.0f;
+        C2D_DrawImageAt(img, cx - (w * s) / 2.0f, cy - (h * s) / 2.0f, 0.6f, NULL, s, s);
+        return;
+    }
+    desenharEmblema(tipo, cx, cy, tamanho / 2.0f);
+}
+
+/* Geometria da grade (tela de baixo) — uma fonte so para desenho
+ * e toque, identica a da Pokedex. Celula 48x35, sprite de 40px
+ * centrado; a grade ocupa x=3..301 e a barrinha fica em x=305. */
+#define GRADE_X0 3.0f
+#define GRADE_Y0 26.0f
+#define GRADE_CW 50.0f
+#define GRADE_CH 37.0f
+#define GRADE_CELL_W 48.0f
+#define GRADE_CELL_H 35.0f
+#define GRADE_SPRITE_TAM 40.0f
+#define BARRA_X 305.0f
+#define BARRA_Y GRADE_Y0
+#define BARRA_W 11.0f
+#define BARRA_H (GRID_ROWS * GRADE_CH - 2.0f)
+static void retCelula(int i, float *x, float *y) {
+    *x = GRADE_X0 + (float)(i % GRID_COLS) * GRADE_CW;
+    *y = GRADE_Y0 + (float)(i / GRID_COLS) * GRADE_CH;
+}
+/* Botoes de acao da grade (Buscar/Formas/Limpar/Ajuda). */
+static void retBotaoLista(int i, float *x, float *y, float *w, float *h) {
+    *x = 5.0f + (float)i * 78.0f; *y = 214.0f; *w = 74.0f; *h = 22.0f;
+}
+/* Abas dos detalhes (Info/Habilidades/Golpes/Voltar). */
+static void retAbaDetalhe(int i, float *x, float *y, float *w, float *h) {
+    *x = 5.0f + (float)i * 78.0f; *y = 40.0f; *w = 74.0f; *h = 24.0f;
+}
+/* Botoes do seletor de letra (<, >, Aplicar, Limpar). */
+static void retBotaoLetra(int i, float *x, float *y, float *w, float *h) {
+    static const float xs[4] = {50.0f, 96.0f, 142.0f, 218.0f};
+    static const float ws[4] = {40.0f, 40.0f, 70.0f, 52.0f};
+    *x = xs[i]; *y = 148.0f; *w = ws[i]; *h = 26.0f;
+}
+
+/* ---------- acoes ---------- */
+static void selecionarCursor(int pos) {
+    if (viewCount <= 0) { cursor = 0; return; }
+    if (pos < 0) pos = 0;
+    if (pos >= viewCount) pos = viewCount - 1;
+    if (pos != cursor) {
+        cursor = pos;
+        msg[0] = '\0';
+    }
+    needConfirmExit = 0;
+}
+
+/* Rola a grade para a pagina pedida (L/R e barrinha), mantendo a
+ * mesma posicao dentro da pagina quando possivel. */
+static int rolarParaPagina(int pagina) {
+    int pos;
+    if (viewCount <= 0) return 0;
+    if (pagina < 0) pagina = 0;
+    if (pagina >= totalPaginas()) pagina = totalPaginas() - 1;
+    if (pagina == paginaAtual()) return 0;
+    pos = pagina * GRID_PER_PAGE + (cursor % GRID_PER_PAGE);
+    if (pos >= viewCount) pos = viewCount - 1;
+    selecionarCursor(pos);
+    return 1;
+}
+static void rolarGrade(int dir) {
+    if (!rolarParaPagina(paginaAtual() + dir)) {
+        setMsg(dir < 0 ? "Ja esta na primeira pagina."
+                       : "Ja esta na ultima pagina.", COL_GRAY);
+    }
+    needConfirmExit = 0;
 }
 
 static void carregar_sprite_lado(int n) {
-    u16 dex;
     sprite_liberar(&sprLado[n]);
     if (!lado[n].set) return;
-    dex = dex_da_entrada(lado[n].isForma, lado[n].idx);
-    sprite_carregar(dex, &sprLado[n]);
+    sprite_carregar(dex_da_entrada(lado[n].isForma, lado[n].idx), &sprLado[n]);
 }
-
 static void resolver_lado(int n) {
     if (!lado[n].set) {
         memset(&dispLado[n], 0, sizeof(DispPoke));
@@ -310,39 +522,39 @@ static void resolver_lado(int n) {
 
 static void selecionar_atual(void) {
     int idx;
+    char buf[96];
     if (viewCount == 0) {
-        snprintf(msg, sizeof(msg), "Nada com essa letra. X limpa o filtro.");
-        msgColor = COL_RED;
+        setMsg("Nada com essa letra. X limpa o filtro.", COL_RED);
         return;
     }
     idx = viewIdx[cursor];
-    /* A num Pokemon ja escolhido abre a pagina de DETALHES dele
-     * (em vez de selecionar de novo). */
+    /* A num Pokemon ja escolhido abre a pagina de DETALHES dele. */
     if (lado[0].set && lado[0].isForma == listMode && lado[0].idx == idx) {
         detalhe = 0; detalhePag = 0; detalheMovePage = 0;
-        snprintf(msg, sizeof(msg), "Detalhes: %s (B volta)", dispLado[0].nome);
-        msgColor = COL_YELLOW;
+        snprintf(buf, sizeof(buf), "Detalhes: %s (B volta)", dispLado[0].nome);
+        setMsg(buf, COL_YELLOW);
         return;
     }
     if (lado[1].set && lado[1].isForma == listMode && lado[1].idx == idx) {
         detalhe = 1; detalhePag = 0; detalheMovePage = 0;
-        snprintf(msg, sizeof(msg), "Detalhes: %s (B volta)", dispLado[1].nome);
-        msgColor = COL_YELLOW;
+        snprintf(buf, sizeof(buf), "Detalhes: %s (B volta)", dispLado[1].nome);
+        setMsg(buf, COL_YELLOW);
         return;
     }
     if (!lado[0].set) {
         lado[0].set = 1; lado[0].isForma = listMode; lado[0].idx = idx;
         resolver_lado(0);
         carregar_sprite_lado(0);
-        snprintf(msg, sizeof(msg), "Lado 1 = %s", dispLado[0].nome);
-        msgColor = COL_GREEN;
+        snprintf(buf, sizeof(buf), "Lado 1 = %s. Agora escolha o Lado 2.", dispLado[0].nome);
+        setMsg(buf, COL_GREEN);
     } else {
         lado[1].set = 1; lado[1].isForma = listMode; lado[1].idx = idx;
         resolver_lado(1);
         carregar_sprite_lado(1);
-        snprintf(msg, sizeof(msg), "Lado 2 = %s", dispLado[1].nome);
-        msgColor = COL_GREEN;
+        snprintf(buf, sizeof(buf), "Lado 2 = %s. A nele abre os detalhes.", dispLado[1].nome);
+        setMsg(buf, COL_GREEN);
     }
+    needConfirmExit = 0;
 }
 
 static void limpar_lados(void) {
@@ -353,8 +565,8 @@ static void limpar_lados(void) {
         lado[i].set = 0;
         memset(&dispLado[i], 0, sizeof(DispPoke));
     }
-    snprintf(msg, sizeof(msg), "Selecao limpa.");
-    msgColor = COL_GREEN;
+    setMsg("Selecao limpa. Escolha 2 Pokemon.", COL_GREEN);
+    needConfirmExit = 0;
 }
 
 static void trocar_lados(void) {
@@ -362,184 +574,357 @@ static void trocar_lados(void) {
     Sprite tmpS;
     DispPoke tmpD;
     if (!lado[0].set && !lado[1].set) {
-        snprintf(msg, sizeof(msg), "Nada pra trocar. Escolha 2 Pokemon.");
-        msgColor = COL_RED;
+        setMsg("Nada pra trocar. Escolha 2 Pokemon.", COL_RED);
         return;
     }
     tmpL = lado[0]; lado[0] = lado[1]; lado[1] = tmpL;
     tmpS = sprLado[0]; sprLado[0] = sprLado[1]; sprLado[1] = tmpS;
     tmpD = dispLado[0]; dispLado[0] = dispLado[1]; dispLado[1] = tmpD;
-    snprintf(msg, sizeof(msg), "Lados trocados.");
-    msgColor = COL_GREEN;
+    setMsg("Lados trocados.", COL_GREEN);
+    needConfirmExit = 0;
 }
 
-/* ---------- montagem das telas ---------- */
-static void drawTopColumns(void) {
-    /* Desenha as 14 linhas da comparação, duas colunas. Cada linha tem
-     * base y = TOP_PANEL_Y + 11 + linha * TOP_STEP. */
-    char buf[UI_MAX_LEN];
-    char buf2[UI_MAX_LEN];
-    char hab[48];
-    const char *rot[6] = { "HP", "ATQ", "DEF", "SPA", "SPD", "VEL" };
-    u8 statsL[6], statsR[6];
-    int totalL = 0, totalR = 0;
-    int i, s;
-    float base;
-    u32 cor;
+static void alternar_lista(void) {
+    char buf[96];
+    listMode = listMode ? 0 : 1;
+    cursor = 0;
+    rebuildView();
+    snprintf(buf, sizeof(buf), "Lista: %s (%d)",
+             (listMode == 0) ? "Especies" : "Formas", viewCount);
+    setMsg(buf, COL_YELLOW);
+    needConfirmExit = 0;
+}
 
-    statsL[0] = dispLado[0].hp; statsL[1] = dispLado[0].atk; statsL[2] = dispLado[0].def;
-    statsL[3] = dispLado[0].spa; statsL[4] = dispLado[0].spd; statsL[5] = dispLado[0].spe;
-    statsR[0] = dispLado[1].hp; statsR[1] = dispLado[1].atk; statsR[2] = dispLado[1].def;
-    statsR[3] = dispLado[1].spa; statsR[4] = dispLado[1].spd; statsR[5] = dispLado[1].spe;
-    for (i = 0; i < 6; i++) { totalL += statsL[i]; totalR += statsR[i]; }
-
-    /* Linha 0: nomes (+ tag VITRINE em vermelho, desenhada à parte). */
-    base = (float)(TOP_PANEL_Y + 11);
-    for (s = 0; s < 2; s++) {
-        float x = (s == 0) ? (float)TOP_X1 : (float)TOP_X2;
-        if (lado[s].set) snprintf(buf, sizeof(buf), "%s", dispLado[s].nome);
-        else snprintf(buf, sizeof(buf), "---");
-        drawTextLine(x, base, buf, COL_WHITE);
-        if (lado[s].set && dispLado[s].vitrine) {
-            drawTextLine(x + (float)strlen(buf) * 6.0f + 6.0f, base, "[VITRINE]", COL_RED);
-        }
+/* ---------- tela de cima: comparacao A/B ---------- */
+/* Cartao de um lado (x=8 ou 206, y=40, 186x86). Se o lado esta
+ * vazio, mostra a previa do cursor (moldura amarela). Retorna o
+ * DispPoke exibido (NULL se nao ha nada p/ mostrar). */
+static const DispPoke *desenharCartao(int n, float x) {
+    const DispPoke *d = NULL;
+    const Sprite *sp = NULL;
+    int previa = 0;
+    char buf[96];
+    float tx = x + 76.0f;
+    float tw = 102.0f;
+    if (lado[n].set) {
+        d = &dispLado[n];
+        sp = &sprLado[n];
+    } else if (dispCursorValido && (n == 0 || lado[0].set)) {
+        /* Previa so no proximo lado a escolher. */
+        d = &dispCursor;
+        sp = &spriteGrande;
+        previa = 1;
     }
-
-    /* Linha 1: numero na Pokedex e geração. */
-    base = (float)(TOP_PANEL_Y + 11 + 1 * TOP_STEP);
-    for (s = 0; s < 2; s++) {
-        float x = (s == 0) ? (float)TOP_X1 : (float)TOP_X2;
-        if (lado[s].set) snprintf(buf, sizeof(buf), "#%04d - Gen %d", (int)dispLado[s].dex, (int)dispLado[s].gen);
-        else snprintf(buf, sizeof(buf), "--");
-        drawTextLine(x, base, buf, COL_GRAY);
+    painel(x, 40.0f, 186.0f, 86.0f, COL_PANEL,
+           previa ? COL_YELLOW : (n == 0 ? COL_CYAN : COL_VIOLET));
+    if (previa) moldura(x, 40.0f, 186.0f, 86.0f, COL_YELLOW, 2.0f);
+    /* Selo do lado, canto superior esquerdo do cartao. */
+    C2D_DrawRectSolid(x + 4.0f, 44.0f, 0.65f, 38.0f, 12.0f,
+                      previa ? COL_YELLOW : (n == 0 ? COL_CYAN : COL_VIOLET));
+    snprintf(buf, sizeof(buf), "LADO %d", n + 1);
+    desenharTextoCentro(buf, x + 23.0f, 45.0f, 0.36f, COL_DARKTXT);
+    if (d == NULL) {
+        desenharTextoCentroFit(n == 0 ? "Escolha na grade" : "Escolha o Lado 1",
+                               x + 93.0f, 72.0f, 170.0f, 0.52f, COL_GRAY);
+        desenharTextoCentro("de baixo (A confirma)", x + 93.0f, 92.0f, 0.42f, COL_GRAY);
+        return NULL;
     }
-
-    /* Linha 2: tipos. */
-    base = (float)(TOP_PANEL_Y + 11 + 2 * TOP_STEP);
-    for (s = 0; s < 2; s++) {
-        float x = (s == 0) ? (float)TOP_X1 : (float)TOP_X2;
-        if (lado[s].set) {
-            if (dispLado[s].tipo2 != T_NENHUM)
-                snprintf(buf, sizeof(buf), "Tipos: %s / %s", TIPO_NOMES[dispLado[s].tipo1], TIPO_NOMES[dispLado[s].tipo2]);
-            else
-                snprintf(buf, sizeof(buf), "Tipos: %s", TIPO_NOMES[dispLado[s].tipo1]);
-        } else snprintf(buf, sizeof(buf), "Tipos: --");
-        drawTextLine(x, base, buf, COL_WHITE);
-    }
-
-    /* Linha 3: habilidades (hab1 + hab2, truncado). */
-    base = (float)(TOP_PANEL_Y + 11 + 3 * TOP_STEP);
-    for (s = 0; s < 2; s++) {
-        float x = (s == 0) ? (float)TOP_X1 : (float)TOP_X2;
-        if (lado[s].set) {
-            if (dispLado[s].hab2[0] != '\0')
-                snprintf(hab, sizeof(hab), "%s, %s", dispLado[s].hab1, dispLado[s].hab2);
-            else
-                snprintf(hab, sizeof(hab), "%s", dispLado[s].hab1);
-            snprintf(buf, sizeof(buf), "Hab: %s", hab);
-            truncLine(buf2, buf, 30);
-            drawTextLine(x, base, buf2, COL_WHITE);
-        } else {
-            drawTextLine(x, base, "Hab: --", COL_WHITE);
-        }
-    }
-
-    /* Linha 4: habilidade oculta. */
-    base = (float)(TOP_PANEL_Y + 11 + 4 * TOP_STEP);
-    for (s = 0; s < 2; s++) {
-        float x = (s == 0) ? (float)TOP_X1 : (float)TOP_X2;
-        if (lado[s].set) {
-            if (dispLado[s].habH[0] != '\0') snprintf(buf, sizeof(buf), "Oculta: %s", dispLado[s].habH);
-            else snprintf(buf, sizeof(buf), "Oculta: -");
-            truncLine(buf2, buf, 30);
-            drawTextLine(x, base, buf2, COL_GRAY);
-        } else {
-            drawTextLine(x, base, "Oculta: --", COL_GRAY);
-        }
-    }
-
-    /* Linhas 5-10: stats com barras. O numero do vencedor fica verde. */
-    for (i = 0; i < 6; i++) {
-        base = (float)(TOP_PANEL_Y + 11 + (5 + i) * TOP_STEP);
-        for (s = 0; s < 2; s++) {
-            float x = (s == 0) ? (float)TOP_X1 : (float)TOP_X2;
-            float barX = (s == 0) ? 64.0f : 260.0f;
-            u8 v = (s == 0) ? statsL[i] : statsR[i];
-            u8 ov = (s == 0) ? statsR[i] : statsL[i];
-            u32 corTexto = COL_WHITE;
-            if (lado[s].set) snprintf(buf, sizeof(buf), "%s %3d", rot[i], (int)v);
-            else snprintf(buf, sizeof(buf), "%s  --", rot[i]);
-            if (lado[0].set && lado[1].set) {
-                corTexto = (v > ov) ? COL_GREEN : ((v < ov) ? COL_WHITE : COL_YELLOW);
-            }
-            drawTextLine(x, base, buf, corTexto);
-            if (lado[s].set) {
-                /* Fundo da barra + preenchimento. */
-                C2D_DrawRectSolid(barX, base - 10.0f, 0.2f, 120.0f, 8.0f, COL_BARBG);
-                if (lado[0].set && lado[1].set) {
-                    cor = (v > ov) ? COL_GREEN : ((v < ov) ? COL_BARLOSE : COL_YELLOW);
-                } else {
-                    cor = COL_CYAN;
-                }
-                C2D_DrawRectSolid(barX, base - 10.0f, 0.3f, (float)v * 120.0f / 255.0f, 8.0f, cor);
-            }
-        }
-    }
-
-    /* Linha 11: total. */
-    base = (float)(TOP_PANEL_Y + 11 + 11 * TOP_STEP);
-    for (s = 0; s < 2; s++) {
-        float x = (s == 0) ? (float)TOP_X1 : (float)TOP_X2;
-        if (lado[s].set) {
-            int tot = (s == 0) ? totalL : totalR;
-            int outro = (s == 0) ? totalR : totalL;
-            snprintf(buf, sizeof(buf), "Total: %d", tot);
-            if (lado[0].set && lado[1].set)
-                cor = (tot > outro) ? COL_GREEN : ((tot < outro) ? COL_WHITE : COL_YELLOW);
-            else
-                cor = COL_WHITE;
-            drawTextLine(x, base, buf, cor);
-        } else {
-            drawTextLine(x, base, "Total: --", COL_WHITE);
-        }
-    }
-
-    /* Linha 12: golpes principais (2 primeiros). */
-    base = (float)(TOP_PANEL_Y + 11 + 12 * TOP_STEP);
-    for (s = 0; s < 2; s++) {
-        float x = (s == 0) ? (float)TOP_X1 : (float)TOP_X2;
-        if (lado[s].set) {
-            if (dispLado[s].golpes[1][0] != '\0')
-                snprintf(buf, sizeof(buf), "Golpes: %s, %s", dispLado[s].golpes[0], dispLado[s].golpes[1]);
-            else if (dispLado[s].golpes[0][0] != '\0')
-                snprintf(buf, sizeof(buf), "Golpes: %s", dispLado[s].golpes[0]);
-            else
-                snprintf(buf, sizeof(buf), "Golpes: --");
-            truncLine(buf2, buf, 30);
-            drawTextLine(x, base, buf2, COL_WHITE);
-        } else {
-            drawTextLine(x, base, "Golpes: --", COL_WHITE);
-        }
-    }
-
-    /* Linha 13: vantagem de tipo (melhor STAB de cada lado). */
-    base = (float)(TOP_PANEL_Y + 11 + 13 * TOP_STEP);
-    if (lado[0].set && lado[1].set) {
-        u8 t1, m1, t2, m2;
-        melhor_stab(&dispLado[0], &dispLado[1], &t1, &m1);
-        melhor_stab(&dispLado[1], &dispLado[0], &t2, &m2);
-        snprintf(buf, sizeof(buf), "STAB: Esq %s %s - Dir %s %s",
-                 TIPO_NOMES[t1], mult_texto(m1), TIPO_NOMES[t2], mult_texto(m2));
-        drawTextLine((float)TOP_X1, base, buf, COL_YELLOW);
+    C2D_DrawCircleSolid(x + 38.0f, 86.0f, 0.25f, 31.0f, C2D_Color32(42, 25, 82, 255));
+    desenharSprite(sp, d->tipo1, x + 38.0f, 86.0f, 60.0f);
+    desenharTextoFitEsq(d->nome, tx, 45.0f, tw, 0.56f, COL_WHITE);
+    snprintf(buf, sizeof(buf), "#%04d - Gen %d", (int)d->dex, (int)d->gen);
+    desenharTexto(buf, tx, 63.0f, 0.42f, COL_CYAN);
+    if (d->tipo2 != T_NENHUM)
+        snprintf(buf, sizeof(buf), "%s / %s", TIPO_NOMES[d->tipo1], TIPO_NOMES[d->tipo2]);
+    else
+        snprintf(buf, sizeof(buf), "%s", TIPO_NOMES[d->tipo1]);
+    desenharTextoFitEsq(buf, tx, 77.0f, tw, 0.46f, COL_VIOLET);
+    if (d->hab2[0] != '\0')
+        snprintf(buf, sizeof(buf), "Hab: %s, %s", d->hab1, d->hab2);
+    else
+        snprintf(buf, sizeof(buf), "Hab: %s", d->hab1);
+    desenharTextoFitEsq(buf, tx, 92.0f, tw, 0.38f, COL_GRAY);
+    if (previa) {
+        desenharTextoFitEsq("A: escolher", tx, 106.0f, tw, 0.44f, COL_GREEN);
     } else {
-        drawTextLine((float)TOP_X1, base, "Escolha 2 Pokemon na tela de baixo.", COL_BLUE);
+        if (d->golpes[1][0] != '\0')
+            snprintf(buf, sizeof(buf), "%s, %s", d->golpes[0], d->golpes[1]);
+        else
+            snprintf(buf, sizeof(buf), "%s", d->golpes[0]);
+        desenharTextoFitEsq(buf, tx, 106.0f, tw, 0.38f, COL_GRAY);
     }
+    return d;
+}
+
+/* Painel de stats: 6 stats + total + STAB. Vencedor em verde,
+ * empate em amarelo, perdedor em cinza. A previa entra na conta
+ * (para decidir), indicada pela moldura amarela do cartao. */
+static void desenharStats(const DispPoke *esq, const DispPoke *dir) {
+    static const char *rot[6] = {"HP", "ATQ", "DEF", "SPA", "SPD", "VEL"};
+    u8 sE[6], sD[6];
+    int i;
+    char buf[128];
+    painel(8.0f, 132.0f, 384.0f, 84.0f, COL_PANEL, COL_LINE);
+    if (esq != NULL) {
+        sE[0] = esq->hp; sE[1] = esq->atk; sE[2] = esq->def;
+        sE[3] = esq->spa; sE[4] = esq->spd; sE[5] = esq->spe;
+    } else {
+        for (i = 0; i < 6; i++) sE[i] = 0;
+    }
+    if (dir != NULL) {
+        sD[0] = dir->hp; sD[1] = dir->atk; sD[2] = dir->def;
+        sD[3] = dir->spa; sD[4] = dir->spd; sD[5] = dir->spe;
+    } else {
+        for (i = 0; i < 6; i++) sD[i] = 0;
+    }
+    for (i = 0; i < 6; i++) {
+        float y = 135.0f + (float)i * 10.0f;
+        int ambos = (esq != NULL && dir != NULL);
+        u32 corE = COL_WHITE, corD = COL_WHITE;
+        u32 barE = COL_CYAN, barD = COL_VIOLET;
+        if (ambos) {
+            if (sE[i] > sD[i]) { corE = COL_GREEN; barE = COL_GREEN; barD = COL_BARLOSE; }
+            else if (sD[i] > sE[i]) { corD = COL_GREEN; barD = COL_GREEN; barE = COL_BARLOSE; }
+            else { corE = COL_YELLOW; corD = COL_YELLOW; barE = COL_YELLOW; barD = COL_YELLOW; }
+        }
+        desenharTextoCentro(rot[i], 200.0f, y, 0.38f, COL_GRAY);
+        if (esq != NULL) {
+            snprintf(buf, sizeof(buf), "%d", (int)sE[i]);
+            desenharTextoDireita(buf, 58.0f, y, 0.40f, corE);
+            C2D_DrawRectSolid(64.0f, y + 3.0f, 0.3f, 104.0f, 6.0f, COL_BARBG);
+            C2D_DrawRectSolid(64.0f, y + 3.0f, 0.35f,
+                              104.0f * (float)sE[i] / 255.0f, 6.0f, barE);
+        }
+        if (dir != NULL) {
+            snprintf(buf, sizeof(buf), "%d", (int)sD[i]);
+            desenharTexto(buf, 342.0f, y, 0.40f, corD);
+            C2D_DrawRectSolid(232.0f, y + 3.0f, 0.3f, 104.0f, 6.0f, COL_BARBG);
+            C2D_DrawRectSolid(232.0f, y + 3.0f, 0.35f,
+                              104.0f * (float)sD[i] / 255.0f, 6.0f, barD);
+        }
+    }
+    /* Total. */
+    {
+        float y = 135.0f + 6.0f * 10.0f;
+        int tE = (esq != NULL) ? disp_total(esq) : 0;
+        int tD = (dir != NULL) ? disp_total(dir) : 0;
+        u32 corE = COL_WHITE, corD = COL_WHITE;
+        if (esq != NULL && dir != NULL) {
+            if (tE > tD) corE = COL_GREEN;
+            else if (tD > tE) corD = COL_GREEN;
+            else { corE = COL_YELLOW; corD = COL_YELLOW; }
+        }
+        desenharTextoCentro("TOTAL", 200.0f, y, 0.38f, COL_YELLOW);
+        if (esq != NULL) {
+            snprintf(buf, sizeof(buf), "%d", tE);
+            desenharTextoDireita(buf, 168.0f, y - 1.0f, 0.46f, corE);
+        }
+        if (dir != NULL) {
+            snprintf(buf, sizeof(buf), "%d", tD);
+            desenharTexto(buf, 232.0f, y - 1.0f, 0.46f, corD);
+        }
+    }
+    /* Vantagem de tipo: melhor STAB de cada lado. */
+    {
+        float y = 135.0f + 7.0f * 10.0f;
+        if (esq != NULL && dir != NULL) {
+            u8 t1, m1, t2, m2;
+            melhor_stab(esq, dir, &t1, &m1);
+            melhor_stab(dir, esq, &t2, &m2);
+            snprintf(buf, sizeof(buf), "STAB: %s %s  x  %s %s",
+                     TIPO_NOMES[t1], mult_texto(m1), TIPO_NOMES[t2], mult_texto(m2));
+            desenharTextoCentroFit(buf, 200.0f, y, 368.0f, 0.42f, COL_YELLOW);
+        } else {
+            desenharTextoCentro("Escolha 2 Pokemon na grade de baixo.",
+                                200.0f, y, 0.42f, COL_CYAN);
+        }
+    }
+}
+
+static void desenharComparacaoTopo(void) {
+    char sub[64];
+    const DispPoke *esq, *dir;
+    if (listMode == 1 && filterLetter)
+        snprintf(sub, sizeof(sub), "Formas | Filtro: %c", filterLetter);
+    else if (listMode == 1)
+        snprintf(sub, sizeof(sub), "Formas (%d)", viewCount);
+    else if (filterLetter)
+        snprintf(sub, sizeof(sub), "Filtro: %c (%d)", filterLetter, viewCount);
+    else
+        snprintf(sub, sizeof(sub), "Nacional 1-1025");
+    cabecalho(400.0f, "Pokemon Comparator", sub);
+    esq = desenharCartao(0, 8.0f);
+    dir = desenharCartao(1, 206.0f);
+    /* VS no meio dos cartoes. */
+    C2D_DrawCircleSolid(200.0f, 83.0f, 0.7f, 13.0f, COL_PURPLE);
+    desenharTextoCentro("VS", 200.0f, 76.0f, 0.48f, COL_WHITE);
+    desenharStats(esq, dir);
+    if (msg[0] != '\0') rodape(400.0f, msg, msgColor);
+    else rodape(400.0f, "A: escolher/detalhes   L/R: pagina   Y: letra   X: limpar",
+                COL_GRAY);
+}
+
+/* ---------- tela de baixo: grade de toque 6x5 ---------- */
+static void desenharGradeBaixo(void) {
+    char buf[96];
+    int i;
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.15f, 320.0f, 24.0f, C2D_Color32(13, 8, 31, 245));
+    C2D_DrawRectSolid(0.0f, 24.0f, 0.15f, 320.0f, 2.0f, COL_PURPLE);
+    if (dispCursorValido) {
+        snprintf(buf, sizeof(buf), "#%04d %s", (int)dispCursor.dex, dispCursor.nome);
+        desenharTextoFitEsq(buf, 8.0f, 3.0f, 190.0f, 0.55f, COL_WHITE);
+    } else {
+        desenharTexto("Nada com essa letra", 8.0f, 3.0f, 0.55f, COL_YELLOW);
+    }
+    snprintf(buf, sizeof(buf), "Pag %d/%d - %d", paginaAtual() + 1,
+             totalPaginas(), viewCount);
+    desenharTextoDireita(buf, 312.0f, 5.0f, 0.45f, COL_GRAY);
+    /* Fundos das celulas primeiro (o sprite pode transbordar). */
+    for (i = 0; i < GRID_PER_PAGE; i++) {
+        float x, y;
+        retCelula(i, &x, &y);
+        painel(x, y, GRADE_CELL_W, GRADE_CELL_H, COL_PANEL2, COL_LINE);
+    }
+    for (i = 0; i < GRID_PER_PAGE; i++) {
+        int pos = paginaAtual() * GRID_PER_PAGE + i;
+        float x, y;
+        int idx, s;
+        if (pos >= viewCount) break;
+        idx = viewIdx[pos];
+        retCelula(i, &x, &y);
+        desenharSprite(spriteDaGrade(pos), tipo_da_entrada(listMode, idx),
+                       x + GRADE_CELL_W / 2.0f, y + GRADE_CELL_H / 2.0f - 2.0f,
+                       GRADE_SPRITE_TAM);
+        /* Numero sobre selo escuro, canto inferior da celula. */
+        C2D_DrawRectSolid(x + 2.0f, y + GRADE_CELL_H - 12.0f, 0.65f,
+                          31.0f, 10.0f, C2D_Color32(7, 5, 18, 200));
+        snprintf(buf, sizeof(buf), "%03d", (int)dex_da_entrada(listMode, idx));
+        desenharTextoCentro(buf, x + 17.5f, y + GRADE_CELL_H - 11.0f, 0.36f, COL_GRAY);
+        /* Selo do lado ja escolhido (1 verde, 2 roxo) — sem vermelho:
+         * este app nao injeta, entao nada de contorno de bloqueio. */
+        for (s = 0; s < 2; s++) {
+            if (lado[s].set && lado[s].isForma == listMode && lado[s].idx == idx) {
+                C2D_DrawRectSolid(x + GRADE_CELL_W - 15.0f, y + 2.0f, 0.65f,
+                                  13.0f, 11.0f, (s == 0) ? COL_GREEN : COL_VIOLET);
+                desenharTextoCentro((s == 0) ? "1" : "2",
+                                    x + GRADE_CELL_W - 8.5f, y + 2.0f, 0.38f, COL_DARKTXT);
+            }
+        }
+        if (pos == cursor) {
+            moldura(x - 2.0f, y - 2.0f, GRADE_CELL_W + 4.0f,
+                    GRADE_CELL_H + 4.0f, COL_CYAN, 3.0f);
+            moldura(x, y, GRADE_CELL_W, GRADE_CELL_H, COL_YELLOW, 1.0f);
+        }
+    }
+    /* Barrinha lateral: trilho + cursor proporcional a pagina. */
+    painel(BARRA_X, BARRA_Y, BARRA_W, BARRA_H, COL_PANEL, COL_LINE);
+    {
+        int paginas = totalPaginas();
+        float cursorH, cursorY;
+        if (paginas <= 1 || viewCount <= 0) {
+            cursorH = BARRA_H - 4.0f;
+            cursorY = BARRA_Y + 2.0f;
+        } else {
+            cursorH = BARRA_H * (float)GRID_PER_PAGE / (float)viewCount;
+            if (cursorH < 20.0f) cursorH = 20.0f;
+            if (cursorH > BARRA_H - 4.0f) cursorH = BARRA_H - 4.0f;
+            cursorY = BARRA_Y + (BARRA_H - cursorH) *
+                      (float)paginaAtual() / (float)(paginas - 1);
+        }
+        C2D_DrawRectSolid(BARRA_X + 2.0f, cursorY, 0.5f,
+                          BARRA_W - 4.0f, cursorH,
+                          (paginas <= 1) ? COL_LINE : COL_PURPLE);
+        moldura(BARRA_X + 2.0f, cursorY, BARRA_W - 4.0f, cursorH, COL_CYAN, 1.0f);
+    }
+    {
+        static const char *rotulos[4] = {"Buscar", "Formas", "Limpar", "Ajuda"};
+        for (i = 0; i < 4; i++) {
+            float x, y, w, h;
+            const char *rot = rotulos[i];
+            int ativo = 0;
+            if (i == 0) ativo = (filterLetter != 0);
+            if (i == 1) {
+                rot = (listMode == 1) ? "Especies" : "Formas";
+                ativo = (listMode == 1);
+            }
+            retBotaoLista(i, &x, &y, &w, &h);
+            botao(x, y, w, h, rot, ativo);
+        }
+    }
+}
+
+/* ---------- seletor de letra / ajuda / confirmar saida ---------- */
+static void desenharPickerBaixo(void) {
+    char buf[64];
+    int i;
+    static const char *rotulos[4] = {"<", ">", "Aplicar", "Limpar"};
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.85f, 320.0f, 240.0f, C2D_Color32(0, 0, 0, 170));
+    uiPainelZ = 0.90f; uiTextoZ = 0.95f;
+    painel(30.0f, 44.0f, 260.0f, 142.0f, COL_PANEL, COL_CYAN);
+    desenharTextoCentro("Buscar por letra", 160.0f, 52.0f, 0.60f, COL_YELLOW);
+    snprintf(buf, sizeof(buf), "%c", pickLetter);
+    desenharTextoCentro(buf, 160.0f, 78.0f, 1.30f, COL_WHITE);
+    desenharTextoCentro("Cima/Baixo ou L/R muda a letra", 160.0f, 124.0f, 0.42f, COL_GRAY);
+    for (i = 0; i < 4; i++) {
+        float x, y, w, h;
+        retBotaoLetra(i, &x, &y, &w, &h);
+        botao(x, y, w, h, rotulos[i], i == 2);
+    }
+    uiPainelZ = 0.2f; uiTextoZ = 0.75f;
+}
+
+static void desenharAjuda(int telaBaixo) {
+    static const char *linhasGrade[] = {
+        "D-pad/Circle Pad: mover na grade",
+        "A: escolher Lado 1, depois Lado 2",
+        "A num ja escolhido: detalhes",
+        "Toque: 1o seleciona, 2o confirma",
+        "L/R: rolar a grade de pagina",
+        "Barrinha lateral: tocar/arrastar",
+        "Y: letra  X: limpar  SEL: trocar",
+        "B: voltar/sair  START: HOME",
+    };
+    static const char *linhasDetalhe[] = {
+        "D-pad esq/dir: trocar de aba",
+        "L/R ou toque: trocar de aba",
+        "Info / Habilidades / Golpes",
+        "Cima/Baixo: paginas de golpes",
+        "B: voltar a comparacao",
+        "Comparator e so para comparar:",
+        "nao edita save nenhum",
+        "A/B/toque: fechar esta ajuda",
+    };
+    const char **linhas = (detalhe >= 0) ? linhasDetalhe : linhasGrade;
+    float largura = telaBaixo ? 320.0f : 400.0f;
+    float x = telaBaixo ? 16.0f : 56.0f;
+    float w = largura - x * 2.0f;
+    int i;
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.85f, largura, 240.0f, C2D_Color32(0, 0, 0, 170));
+    uiPainelZ = 0.90f; uiTextoZ = 0.95f;
+    painel(x, 30.0f, w, 180.0f, COL_PANEL, COL_CYAN);
+    desenharTextoCentro("Ajuda", largura / 2.0f, 40.0f, 0.66f, COL_YELLOW);
+    for (i = 0; i < 8; i++) {
+        desenharTextoCentroFit(linhas[i], largura / 2.0f,
+                               68.0f + (float)i * 16.0f, w - 16.0f, 0.48f,
+                               (i == 7) ? COL_GRAY : COL_WHITE);
+    }
+    uiPainelZ = 0.2f; uiTextoZ = 0.75f;
+}
+
+static void desenharConfirmarSaida(void) {
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.85f, 320.0f, 240.0f, C2D_Color32(0, 0, 0, 170));
+    uiPainelZ = 0.90f; uiTextoZ = 0.95f;
+    painel(40.0f, 78.0f, 240.0f, 84.0f, COL_PANEL, COL_RED);
+    desenharTextoCentro("Sair do Comparator?", 160.0f, 92.0f, 0.62f, COL_WHITE);
+    desenharTextoCentro("B de novo: sair", 160.0f, 122.0f, 0.52f, COL_RED);
+    desenharTextoCentro("A: continuar", 160.0f, 142.0f, 0.52f, COL_GREEN);
+    uiPainelZ = 0.2f; uiTextoZ = 0.75f;
 }
 
 /* ---------- pagina de detalhes ---------- */
-/* Escreve `texto` quebrado em linhas de no maximo `maxChars` caracteres
- * (quebra em espacos), a partir de (x, y), avancando y por TOP_STEP.
- * Retorna a proxima y livre. */
+#define DET_STEP 13
+/* Escreve `texto` quebrado em linhas de ate `maxChars` (quebra em
+ * espacos), a partir de (x, y). Retorna a proxima y livre. */
 static float escrever_quebrado(const char *texto, float x, float y, int maxChars, u32 cor) {
     char linha[96];
     int li = 0;
@@ -556,8 +941,8 @@ static float escrever_quebrado(const char *texto, float x, float y, int maxChars
         wl = (int)(p - w);
         if (li > 0 && li + 1 + wl > maxChars) {
             linha[li] = '\0';
-            drawTextLine(x, y, linha, cor);
-            y += (float)TOP_STEP;
+            desenharTexto(linha, x, y, 0.46f, cor);
+            y += (float)DET_STEP;
             li = 0;
         }
         if (li > 0) linha[li++] = ' ';
@@ -569,15 +954,57 @@ static float escrever_quebrado(const char *texto, float x, float y, int maxChars
     }
     if (li > 0) {
         linha[li] = '\0';
-        drawTextLine(x, y, linha, cor);
-        y += (float)TOP_STEP;
+        desenharTexto(linha, x, y, 0.46f, cor);
+        y += (float)DET_STEP;
     }
     return y;
 }
 
-/* Lista os tipos atacantes cujo multiplicador contra (def1, def2) esta
- * entre minMult e maxMult (em quartos). comValor=1 inclui o "2x". */
-static void listar_mult(char *dst, int dstSize, u8 def1, u8 def2, int minMult, int maxMult, int comValor) {
+/* Quebra `texto` em linhas que cabem em `maxW` (mede com a fonte
+ * de verdade), avancando `passo` por linha. Retorna a proxima y. */
+static float escrever_quebrado_largura(const char *texto, float x, float y,
+                                       float maxW, float escala, float passo,
+                                       u32 cor) {
+    char linha[160];
+    int li = 0;
+    const char *p = texto;
+    if (texto == NULL) return y;
+    while (*p != '\0') {
+        const char *w;
+        int wl;
+        char teste[160];
+        while (*p == ' ') p++;
+        if (*p == '\0') break;
+        w = p;
+        while (*p != '\0' && *p != ' ') p++;
+        wl = (int)(p - w);
+        if (li > 0) {
+            snprintf(teste, sizeof(teste), "%s %.*s", linha, wl, w);
+            if (larguraTexto(teste, escala) > maxW) {
+                desenharTexto(linha, x, y, escala, cor);
+                y += passo;
+                li = 0;
+            }
+        }
+        if (li > 0) linha[li++] = ' ';
+        if (li + wl >= (int)sizeof(linha)) wl = (int)sizeof(linha) - li - 1;
+        if (wl > 0) {
+            memcpy(linha + li, w, (size_t)wl);
+            li += wl;
+            linha[li] = '\0';
+        }
+    }
+    if (li > 0) {
+        desenharTexto(linha, x, y, escala, cor);
+        y += passo;
+    }
+    return y;
+}
+
+/* Lista os tipos atacantes cujo multiplicador contra (def1, def2)
+ * esta entre minMult e maxMult (em quartos). */
+static void listar_mult(char *dst, int dstSize, u8 def1, u8 def2,
+                        int minMult, int maxMult, int comValor) {
     int n = 0;
     int t;
     dst[0] = '\0';
@@ -595,102 +1022,90 @@ static void listar_mult(char *dst, int dstSize, u8 def1, u8 def2, int minMult, i
     if (n == 0) snprintf(dst, (size_t)dstSize, "-");
 }
 
-/* Um bloco de habilidade: nome + descricao em pt-BR. Pula se vazia. */
 static float desenhar_habilidade(const char *rotulo, const char *nome, float y) {
     char buf[160];
     const char *desc;
     if (nome == NULL || nome[0] == '\0') return y;
     snprintf(buf, sizeof(buf), "%s: %s", rotulo, nome);
-    drawTextLine(8.0f, y, buf, COL_YELLOW);
+    desenharTexto(buf, 24.0f, y, 0.52f, COL_YELLOW);
     desc = hab_descricao(nome);
     if (desc[0] != '\0') {
-        y = escrever_quebrado(desc, 8.0f, y + (float)TOP_STEP, 62, COL_WHITE);
+        y = escrever_quebrado(desc, 24.0f, y + 16.0f, 62, COL_WHITE);
     } else {
-        y += (float)TOP_STEP;
+        y += 16.0f;
     }
-    return y + 6.0f;
+    return y + 8.0f;
 }
 
-static void drawDetalhe(void) {
+static void desenharDetalheTopo(void) {
     int n = detalhe;
     const DispPoke *d = &dispLado[n];
     const GuiaResumo *g = &GUIA_RESUMO[d->dex];
-    char buf[192];
-    char buf2[192];
+    char titulo[64], buf[256], buf2[192];
+    static const char *abaNome[3] = {"Info", "Habilidades", "Golpes"};
     float y;
-    int total;
-
-    total = (int)d->hp + d->atk + d->def + d->spa + d->spd + d->spe;
-
-    /* Painel escuro sobre o fundo, para o texto ficar legivel. */
-    C2D_DrawRectSolid(0.0f, 0.0f, 0.1f, 400.0f, 240.0f, COL_PANEL);
-
-    snprintf(buf, sizeof(buf), "%s #%04d - Gen %d", d->nome, (int)d->dex, (int)d->gen);
-    drawTextLine(8.0f, 6.0f, buf, COL_WHITE);
-    if (d->vitrine) {
-        drawTextLine(8.0f + (float)strlen(buf) * 6.0f + 6.0f, 6.0f, "[VITRINE]", COL_RED);
-    }
+    snprintf(titulo, sizeof(titulo), "#%04d  %s", (int)d->dex, d->nome);
+    snprintf(buf, sizeof(buf), "Detalhes - %s", abaNome[detalhePag]);
+    cabecalho(400.0f, titulo, buf);
 
     if (detalhePag == 0) {
-        /* --- Pagina 0: Info --- */
-        if (sprLado[n].ok && sprLado[n].img.tex != NULL && sprLado[n].img.subtex != NULL) {
-            float scale = 88.0f / sprLado[n].img.subtex->width;
-            C2D_DrawImageAt(sprLado[n].img, 8.0f, 22.0f, 0.5f, NULL, scale, scale);
-        } else {
-            C2D_DrawCircleSolid(52.0f, 66.0f, 0.4f, 40.0f, C2D_Color32(0x28, 0x3C, 0x5A, 0xFF));
-            C2D_DrawCircleSolid(52.0f, 66.0f, 0.45f, 32.0f, C2D_Color32(0x0A, 0x10, 0x1C, 0xFF));
-            drawTextLine(49.0f, 74.0f, "?", COL_WHITE);
+        /* --- Info --- */
+        painel(10.0f, 44.0f, 132.0f, 96.0f, COL_PANEL, COL_PURPLE);
+        C2D_DrawCircleSolid(76.0f, 88.0f, 0.25f, 36.0f, C2D_Color32(42, 25, 82, 255));
+        desenharSprite(&sprLado[n], d->tipo1, 76.0f, 88.0f, 68.0f);
+        if (lado[n].isForma)
+            desenharTextoCentro("(sprite da especie base)", 76.0f, 126.0f, 0.34f, COL_GRAY);
+        painel(152.0f, 44.0f, 238.0f, 96.0f, COL_PANEL, COL_LINE);
+        {
+            float x = 166.0f;
+            x += pilulaTipo(x, 52.0f, d->tipo1) + 5.0f;
+            if (d->tipo2 != T_NENHUM) pilulaTipo(x, 52.0f, d->tipo2);
         }
-        if (d->tipo2 != T_NENHUM)
-            snprintf(buf, sizeof(buf), "Tipos: %s / %s", TIPO_NOMES[d->tipo1], TIPO_NOMES[d->tipo2]);
-        else
-            snprintf(buf, sizeof(buf), "Tipos: %s", TIPO_NOMES[d->tipo1]);
-        drawTextLine(104.0f, 22.0f, buf, COL_WHITE);
         if (d->altura_dm > 0)
-            snprintf(buf, sizeof(buf), "Altura: %d.%d m   Peso: %d.%d kg",
+            snprintf(buf, sizeof(buf), "Altura: %d.%d m    Peso: %d.%d kg",
                      (int)(d->altura_dm / 10), (int)(d->altura_dm % 10),
                      (int)(d->peso_hg / 10), (int)(d->peso_hg % 10));
         else
-            snprintf(buf, sizeof(buf), "Altura: -   Peso: -");
-        drawTextLine(104.0f, 35.0f, buf, COL_WHITE);
-        snprintf(buf, sizeof(buf), "Total (BST): %d", total);
-        drawTextLine(104.0f, 48.0f, buf, COL_WHITE);
+            snprintf(buf, sizeof(buf), "Altura: -    Peso: -");
+        desenharTexto(buf, 166.0f, 74.0f, 0.48f, COL_WHITE);
+        snprintf(buf, sizeof(buf), "Geracao %d    Total (BST): %d",
+                 (int)d->gen, disp_total(d));
+        desenharTexto(buf, 166.0f, 89.0f, 0.48f, COL_WHITE);
         if (g->nature[0] != '\0') {
             snprintf(buf, sizeof(buf), "Sugestao: Nature %s", g->nature);
-            y = escrever_quebrado(buf, 104.0f, 61.0f, 46, COL_CYAN);
+            desenharTextoFitEsq(buf, 166.0f, 104.0f, 212.0f, 0.46f, COL_CYAN);
             snprintf(buf, sizeof(buf), "Item: %s%s", g->item,
                      g->sugestao ? " (SUGESTAO)" : " (consagrado)");
-            escrever_quebrado(buf, 104.0f, y, 46, COL_CYAN);
+            desenharTextoFitEsq(buf, 166.0f, 118.0f, 212.0f, 0.46f, COL_CYAN);
         } else {
-            drawTextLine(104.0f, 61.0f, "Sugestao: -", COL_CYAN);
+            desenharTexto("Sugestao: -", 166.0f, 104.0f, 0.46f, COL_CYAN);
         }
-        y = 112.0f;
-        drawTextLine(8.0f, y, "Evolucao:", COL_YELLOW);
-        y = escrever_quebrado(g->evol, 8.0f, y + (float)TOP_STEP, 62, COL_WHITE);
+        painel(10.0f, 146.0f, 380.0f, 68.0f, COL_PANEL, COL_LINE);
+        snprintf(buf, sizeof(buf), "Evolucao: %s", g->evol);
+        y = escrever_quebrado_largura(buf, 20.0f, 149.0f, 360.0f,
+                                      0.36f, 12.0f, COL_WHITE);
+        if (y < 173.0f) y = 173.0f; /* fraco/resiste sempre no mesmo lugar */
         listar_mult(buf2, sizeof(buf2), d->tipo1, d->tipo2, 8, 16, 1);
         snprintf(buf, sizeof(buf), "Fraco: %s", buf2);
-        y = escrever_quebrado(buf, 8.0f, y + 3.0f, 62, COL_RED);
+        desenharTextoFitEsq(buf, 20.0f, y, 360.0f, 0.42f, COL_RED);
         listar_mult(buf2, sizeof(buf2), d->tipo1, d->tipo2, 1, 2, 1);
         snprintf(buf, sizeof(buf), "Resiste: %s", buf2);
-        y = escrever_quebrado(buf, 8.0f, y, 62, COL_GREEN);
+        desenharTextoFitEsq(buf, 20.0f, y + 14.0f, 250.0f, 0.42f, COL_GREEN);
         listar_mult(buf2, sizeof(buf2), d->tipo1, d->tipo2, 0, 0, 0);
         snprintf(buf, sizeof(buf), "Imune: %s", buf2);
-        escrever_quebrado(buf, 8.0f, y, 62, COL_GRAY);
-        drawTextLine(8.0f, 226.0f, "L/R: Habilidades/Golpes   B: voltar", COL_GRAY);
+        desenharTextoFitEsq(buf, 276.0f, y + 14.0f, 104.0f, 0.42f, COL_GRAY);
     } else if (detalhePag == 1) {
-        /* --- Pagina 1: Habilidades com descricao em pt-BR --- */
-        snprintf(buf, sizeof(buf), "Habilidades de %s (oculta marcada)", d->nome);
-        drawTextLine(8.0f, 6.0f, buf, COL_WHITE);
-        y = 22.0f;
+        /* --- Habilidades com descricao em pt-BR --- */
+        painel(10.0f, 44.0f, 380.0f, 168.0f, COL_PANEL, COL_LINE);
+        y = 54.0f;
         y = desenhar_habilidade("Hab 1", d->hab1, y);
         y = desenhar_habilidade("Hab 2", d->hab2, y);
         y = desenhar_habilidade("Oculta", d->habH, y);
         if (d->hab2[0] == '\0' && d->habH[0] == '\0') {
-            drawTextLine(8.0f, y, "(so uma habilidade)", COL_GRAY);
+            desenharTexto("(so uma habilidade)", 24.0f, y, 0.46f, COL_GRAY);
         }
-        drawTextLine(8.0f, 226.0f, "L/R: Info/Golpes   B: voltar", COL_GRAY);
     } else {
-        /* --- Pagina 2: Golpes (learnset completo, 16 por pagina) --- */
+        /* --- Golpes (learnset completo, 16 por pagina) --- */
         u32 ini = LEARN_OFFSET[d->dex];
         u32 fim = LEARN_OFFSET[d->dex + 1];
         u32 totalGolpes = fim - ini;
@@ -699,148 +1114,192 @@ static void drawDetalhe(void) {
         if (paginas < 1) paginas = 1;
         if (detalheMovePage >= paginas) detalheMovePage = paginas - 1;
         if (detalheMovePage < 0) detalheMovePage = 0;
-        snprintf(buf, sizeof(buf), "Golpes de %s (%d) - pag %d/%d",
-                 d->nome, (int)totalGolpes, detalheMovePage + 1, paginas);
-        drawTextLine(8.0f, 6.0f, buf, COL_WHITE);
+        painel(10.0f, 44.0f, 380.0f, 168.0f, COL_PANEL, COL_LINE);
+        snprintf(buf, sizeof(buf), "Todos os golpes (%d) - pag %d/%d",
+                 (int)totalGolpes, detalheMovePage + 1, paginas);
+        desenharTexto(buf, 24.0f, 52.0f, 0.50f, COL_YELLOW);
         for (i = 0; i < DET_MOVE_PER_PAGE; i++) {
             u32 k = ini + (u32)(detalheMovePage * DET_MOVE_PER_PAGE + i);
             const char *nomeGolpe;
             float x, yy;
             if (k >= fim) break;
             nomeGolpe = NOME_GOLPE[LEARN_MOVES[k]];
-            x = 8.0f + (float)(i % DET_MOVE_COLS) * 196.0f;
-            yy = 26.0f + (float)(i / DET_MOVE_COLS) * (float)TOP_STEP;
-            drawTextLine(x, yy, nomeGolpe ? nomeGolpe : "?", COL_WHITE);
+            x = 24.0f + (float)(i % DET_MOVE_COLS) * 188.0f;
+            yy = 78.0f + (float)(i / DET_MOVE_COLS) * 16.0f;
+            desenharTextoFitEsq(nomeGolpe ? nomeGolpe : "?", x, yy, 180.0f, 0.48f, COL_WHITE);
         }
-        drawTextLine(8.0f, 226.0f, "Cima/Baixo: paginas  L/R: Info/Hab  B: voltar", COL_GRAY);
+        desenharTextoCentro("Cima/Baixo: paginas de golpes", 200.0f, 196.0f, 0.42f, COL_GRAY);
     }
+    rodape(400.0f, "L/R ou D-pad esq/dir: aba   B: voltar", COL_GRAY);
 }
 
-static void buildBotLines(void) {
-    char buf[UI_MAX_LEN];
-    char nL[16], nR[16];
-    int i, idx;
-    int maxRows;
-    botLineCount = 0;
-
-    if (detalhe >= 0) {
-        snprintf(buf, sizeof(buf), "Detalhes: %s (pag %d/3)",
-                 dispLado[detalhe].nome, detalhePag + 1);
-        addLine(botLines, &botLineCount, buf, COL_YELLOW);
-        addLine(botLines, &botLineCount, "L/R: Info/Hab/Golpes  B: voltar", COL_GRAY);
-        addLine(botLines, &botLineCount, "Cima/Baixo: paginas de golpes", COL_GRAY);
-    }
-
-    addLine(botLines, &botLineCount, "Escolha 2 Pokemon para comparar:", COL_BLUE);
-
-    if (lado[0].set) snprintf(nL, sizeof(nL), "%s", dispLado[0].nome);
-    else snprintf(nL, sizeof(nL), "---");
-    if (lado[1].set) snprintf(nR, sizeof(nR), "%s", dispLado[1].nome);
-    else snprintf(nR, sizeof(nR), "---");
-    snprintf(buf, sizeof(buf), "L1: %s | L2: %s", nL, nR);
-    addLine(botLines, &botLineCount, buf, COL_WHITE);
-
-    if (picker) {
-        snprintf(buf, sizeof(buf), "Letra: %c - Cima/Baixo muda, A aplica, B cancela, X limpa", pickLetter);
-        addLine(botLines, &botLineCount, buf, COL_YELLOW);
-    } else if (msg[0] != '\0') {
-        addLine(botLines, &botLineCount, msg, msgColor);
-    } else {
-        snprintf(buf, sizeof(buf), "%s %d/%d | Filtro: %c | R: Formas | L: -100",
-                 (listMode == 0) ? "Especies" : "Formas",
-                 (viewCount > 0) ? cursor + 1 : 0, viewCount,
-                 filterLetter ? filterLetter : '-');
-        addLine(botLines, &botLineCount, buf, COL_GRAY);
-    }
-
-    /* Nos detalhes cabem menos linhas da lista (3 linhas de cabecalho). */
-    maxRows = (detalhe >= 0) ? 7 : BOT_LIST_ROWS;
-    for (i = 0; i < maxRows; i++) {
-        int vi = scroll + i;
-        char mark;
-        char sideTag[12] = "";
-        char vitTagStr[16] = "";
-        char nome[20];
-        u32 cor = COL_WHITE;
-        if (vi >= viewCount) break;
-        idx = viewIdx[vi];
-        mark = (vi == cursor) ? '>' : ' ';
-        if (lado[0].set && lado[0].isForma == listMode && lado[0].idx == idx)
-            strncat(sideTag, " [1]", sizeof(sideTag) - strlen(sideTag) - 1);
-        if (lado[1].set && lado[1].isForma == listMode && lado[1].idx == idx)
-            strncat(sideTag, " [2]", sizeof(sideTag) - strlen(sideTag) - 1);
-        if (vitrine_da_entrada(listMode, idx))
-            snprintf(vitTagStr, sizeof(vitTagStr), " [VITRINE]");
-        snprintf(nome, sizeof(nome), "%s", nome_da_entrada(listMode, idx));
-        if (vi == cursor) cor = COL_YELLOW;
-        else if (sideTag[0] != '\0') cor = COL_GREEN;
-        snprintf(buf, sizeof(buf), "%c#%04d %-18s%s%s", mark,
-                 (int)dex_da_entrada(listMode, idx), nome, sideTag, vitTagStr);
-        addLine(botLines, &botLineCount, buf, cor);
-    }
-    if (viewCount == 0) {
-        addLine(botLines, &botLineCount, "Nada com essa letra. X limpa o filtro.", COL_RED);
-    }
-
-    addLine(botLines, &botLineCount, "A: lado/detalhes  X: limpar  Y: letra", COL_GRAY);
-    addLine(botLines, &botLineCount, "SEL: trocar  B: voltar  START: HOME", COL_GRAY);
-}
-
-/* ---------- desenho ---------- */
-static void drawSpriteOuPlaceholder(int n, float x, float y) {
-    float cx = x + (float)SPRITE_PX / 2.0f;
-    float cy = y + (float)SPRITE_PX / 2.0f;
-    float scale;
-    if (sprLado[n].ok && sprLado[n].img.tex != NULL && sprLado[n].img.subtex != NULL) {
-        scale = (float)SPRITE_PX / sprLado[n].img.subtex->width;
-        C2D_DrawImageAt(sprLado[n].img, x, y, 0.5f, NULL, scale, scale);
-    } else {
-        C2D_DrawCircleSolid(cx, cy, 0.4f, 17.0f, C2D_Color32(0x28, 0x3C, 0x5A, 0xFF));
-        C2D_DrawCircleSolid(cx, cy, 0.45f, 13.0f, C2D_Color32(0x0A, 0x10, 0x1C, 0xFF));
-        drawTextLine(cx - 3.0f, cy + 5.0f, "?", COL_WHITE);
-    }
-}
-
-static void drawUI(void) {
+static void desenharDetalheBaixo(void) {
+    char buf[96];
     int i;
-    if (needRedraw) {
-        buildBotLines();
-        needRedraw = 0;
+    static const char *rotulos[4] = {"Info", "Habilidades", "Golpes", "Voltar"};
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.15f, 320.0f, 34.0f, C2D_Color32(13, 8, 31, 245));
+    C2D_DrawRectSolid(0.0f, 34.0f, 0.15f, 320.0f, 2.0f, COL_PURPLE);
+    snprintf(buf, sizeof(buf), "Detalhes: %s", dispLado[detalhe].nome);
+    desenharTextoFitEsq(buf, 10.0f, 7.0f, 220.0f, 0.56f, COL_WHITE);
+    snprintf(buf, sizeof(buf), "Lado %d", detalhe + 1);
+    desenharTextoDireita(buf, 310.0f, 10.0f, 0.45f, COL_GRAY);
+    for (i = 0; i < 4; i++) {
+        float x, y, w, h;
+        retAbaDetalhe(i, &x, &y, &w, &h);
+        botao(x, y, w, h, rotulos[i], i == detalhePag);
+    }
+    painel(8.0f, 76.0f, 304.0f, 96.0f, COL_PANEL, COL_LINE);
+    snprintf(buf, sizeof(buf), "Lado 1: %s", lado[0].set ? dispLado[0].nome : "---");
+    desenharTextoFitEsq(buf, 20.0f, 86.0f, 280.0f, 0.50f, COL_CYAN);
+    snprintf(buf, sizeof(buf), "Lado 2: %s", lado[1].set ? dispLado[1].nome : "---");
+    desenharTextoFitEsq(buf, 20.0f, 106.0f, 280.0f, 0.50f, COL_VIOLET);
+    desenharTexto("Toque nas abas ou use L/R.", 20.0f, 132.0f, 0.46f, COL_WHITE);
+    desenharTexto("Cima/Baixo passa os golpes.", 20.0f, 150.0f, 0.46f, COL_GRAY);
+    botao(86.0f, 186.0f, 148.0f, 28.0f, "Voltar (B)", 0);
+}
+
+/* ---------- desenho geral ---------- */
+static void drawUI(void) {
+    /* Sprites antes do frame: cache da grade + previa do cursor.
+     * Nao decodifica nada se nada mudou. */
+    if (detalhe < 0) {
+        carregarPaginaGrade();
+        garantirCursor();
     }
     C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
-    C2D_TargetClear(topTarget, C2D_Color32(0x0A, 0x10, 0x1C, 0xFF));
-    C2D_TargetClear(botTarget, C2D_Color32(0x0A, 0x10, 0x1C, 0xFF));
-
-    /* Tela de cima. */
+    C2D_TargetClear(topTarget, COL_BG);
     C2D_SceneBegin(topTarget);
-    if (bgOk) {
-        C2D_DrawImageAt(imgTop, 0.0f, 0.0f, 0.0f, NULL, 1.0f, 1.0f);
+    desenharFundo(imgTop, 400.0f);
+    if (detalhe >= 0) desenharDetalheTopo();
+    else desenharComparacaoTopo();
+    if (ajudaFixa) desenharAjuda(0);
+
+    C2D_TargetClear(botTarget, COL_BG);
+    C2D_SceneBegin(botTarget);
+    desenharFundo(imgBot, 320.0f);
+    if (detalhe >= 0) desenharDetalheBaixo();
+    else desenharGradeBaixo();
+    if (picker) desenharPickerBaixo();
+    if (needConfirmExit && detalhe < 0 && !picker) desenharConfirmarSaida();
+    if (ajudaFixa) desenharAjuda(1);
+    C3D_FrameEnd(0);
+}
+
+/* ---------- toque ---------- */
+static int toqueEm(int px, int py, float x, float y, float w, float h) {
+    return px >= (int)x && px < (int)(x + w) && py >= (int)y && py < (int)(y + h);
+}
+
+static void aplicarLetra(void) {
+    char buf[96];
+    filterLetter = pickLetter;
+    picker = 0;
+    cursor = 0;
+    rebuildView();
+    snprintf(buf, sizeof(buf), "Filtro: %c (%d)", filterLetter, viewCount);
+    setMsg(buf, COL_YELLOW);
+    needConfirmExit = 0;
+}
+static void limparLetra(void) {
+    filterLetter = 0;
+    picker = 0;
+    cursor = 0;
+    rebuildView();
+    setMsg("Filtro limpo.", COL_GREEN);
+    needConfirmExit = 0;
+}
+
+/* Toque/arrasto na barrinha: a altura escolhe a pagina da grade. */
+static int tocarBarraRolagem(int px, int py) {
+    int pagina;
+    if (viewCount <= GRID_PER_PAGE) return 0;
+    if (px < (int)(BARRA_X - 2.0f)) return 0;
+    if (py < (int)(BARRA_Y - 2.0f) ||
+        py >= (int)(BARRA_Y + BARRA_H + 2.0f)) return 0;
+    pagina = (int)((float)(py - (int)BARRA_Y) * (float)totalPaginas() / BARRA_H);
+    rolarParaPagina(pagina);
+    needConfirmExit = 0;
+    return 1;
+}
+
+/* Trata um toque na tela de baixo. Retorna 1 se redesenha. */
+static int tratarToque(int px, int py) {
+    int i;
+    if (ajudaFixa) {
+        ajudaFixa = 0;
+        return 1;
+    }
+    if (needConfirmExit) return 0; /* dialogo modal: so A/B */
+    if (picker) {
+        for (i = 0; i < 4; i++) {
+            float x, y, w, h;
+            retBotaoLetra(i, &x, &y, &w, &h);
+            if (!toqueEm(px, py, x, y, w, h)) continue;
+            if (i == 0) pickLetter = (pickLetter == 'A') ? 'Z' : (char)(pickLetter - 1);
+            else if (i == 1) pickLetter = (pickLetter == 'Z') ? 'A' : (char)(pickLetter + 1);
+            else if (i == 2) aplicarLetra();
+            else limparLetra();
+            return 1;
+        }
+        return 0;
     }
     if (detalhe >= 0) {
-        drawDetalhe();
-    } else {
-        drawTextLine(132.0f, 18.0f, "Pokemon Comparator", COL_WHITE);
-        drawSpriteOuPlaceholder(0, 8.0f, 1.0f);
-        drawSpriteOuPlaceholder(1, 352.0f, 1.0f);
-        C2D_DrawRectSolid(0.0f, (float)TOP_PANEL_Y, 0.1f, 400.0f, 198.0f, COL_PANEL);
-        drawTopColumns();
+        for (i = 0; i < 4; i++) {
+            float x, y, w, h;
+            retAbaDetalhe(i, &x, &y, &w, &h);
+            if (!toqueEm(px, py, x, y, w, h)) continue;
+            if (i == 3) {
+                detalhe = -1;
+                setMsg("Voltou a comparacao.", COL_GREEN);
+            } else {
+                detalhePag = i;
+                detalheMovePage = 0;
+            }
+            return 1;
+        }
+        if (toqueEm(px, py, 86.0f, 186.0f, 148.0f, 28.0f)) {
+            detalhe = -1;
+            setMsg("Voltou a comparacao.", COL_GREEN);
+            return 1;
+        }
+        return 0;
     }
-
-    /* Tela de baixo. */
-    C2D_SceneBegin(botTarget);
-    if (bgOk) {
-        C2D_DrawImageAt(imgBot, 0.0f, 0.0f, 0.0f, NULL, 1.0f, 1.0f);
+    if (tocarBarraRolagem(px, py)) return 1;
+    for (i = 0; i < 4; i++) {
+        float x, y, w, h;
+        retBotaoLista(i, &x, &y, &w, &h);
+        if (!toqueEm(px, py, x, y, w, h)) continue;
+        needConfirmExit = 0;
+        if (i == 0) {
+            picker = 1;
+            pickLetter = filterLetter ? filterLetter : 'A';
+        } else if (i == 1) alternar_lista();
+        else if (i == 2) limpar_lados();
+        else ajudaFixa = 1;
+        return 1;
     }
-    C2D_DrawRectSolid(0.0f, 0.0f, 0.1f, 320.0f, 240.0f, COL_PANEL);
-    for (i = 0; i < botLineCount; i++) {
-        drawTextLine(8.0f, 8.0f + 13.0f + (float)i * (float)BOT_STEP,
-                     botLines[i].text, botLines[i].color);
+    for (i = 0; i < GRID_PER_PAGE; i++) {
+        float x, y;
+        int pos = paginaAtual() * GRID_PER_PAGE + i;
+        if (pos >= viewCount) break;
+        retCelula(i, &x, &y);
+        if (toqueEm(px, py, x - 2.0f, y - 2.0f,
+                    GRADE_CELL_W + 4.0f, GRADE_CELL_H + 4.0f)) {
+            if (pos == cursor) selecionar_atual();
+            else selecionarCursor(pos);
+            return 1;
+        }
     }
-    C3D_FrameEnd(0);
+    return 0;
 }
 
 /* ---------- main ---------- */
 int main(int argc, char *argv[]) {
+    u32 lastHeld = 0;
+    int holdFrames = 0;
+    u32 circleDir = 0;
+    int circleFrames = 0;
+    int i;
     (void)argc; (void)argv;
 
     gfxInitDefault();
@@ -849,198 +1308,195 @@ int main(int argc, char *argv[]) {
     C2D_Prepare();
     topTarget = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
     botTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
-    textBuf = C2D_TextBufNew(UI_MAX_LINES * 64);
+    textBuf = C2D_TextBufNew(4096);
 
-    /* Monta o romfs embutido (.3dsx/.cia): os sprites dos 1.025
-     * Pokémon vivem em romfs:/sprites/ (ver sprite.c). Sem romfs,
-     * só os sprites do SD aparecem; sem eles, placeholder. */
-    romfsInit();
-
-    /* Musica de fundo em loop (romfs:/bgm.wav via NDSP, ver bgm.c).
-     * Se o DSP nao estiver disponivel, fica em silencio e o app
-     * continua igual. */
-    bgm_init();
+    /* Romfs embutido (.3dsx/.cia): sprites em romfs:/sprites/ e a
+     * musica em romfs:/bgm.wav. Sem romfs, so a sobrescrita
+     * opcional do SD funciona e o resto usa o emblema do tipo. */
+    romfsOk = (romfsInit() == 0);
+    bgm_init(); /* dubstep-metal em loop; sem DSP/arquivo = silencio */
 
     /* Backgrounds embutidos (top.png / bottom.png via tex3ds/bin2o).
-     * Se falhar, o fundo fica azul-escuro sólido (bgOk = 0). */
+     * Se falhar, o fundo fica escuro solido (bgOk = 0). */
     sheet = C2D_SpriteSheetLoadFromMem(sprites_t3x, sprites_t3x_size);
     if (sheet != NULL) {
-        C2D_Image img;
-        img = C2D_SpriteSheetGetImage(sheet, 0);
-        if (img.tex != NULL) { imgTop = img; }
-        img = C2D_SpriteSheetGetImage(sheet, 1);
-        if (img.tex != NULL) { imgBot = img; }
+        imgTop = C2D_SpriteSheetGetImage(sheet, 0);
+        imgBot = C2D_SpriteSheetGetImage(sheet, 1);
         bgOk = (imgTop.tex != NULL && imgBot.tex != NULL) ? 1 : 0;
     }
 
     msgColor = COL_GREEN;
-    snprintf(msg, sizeof(msg), "Escolha 2 Pokemon na tela de baixo.");
     rebuildView();
+    if (romfsOk == 0) {
+        setMsg("AVISO: romfs nao montado! Sprites vao usar o emblema.", COL_RED);
+    } else {
+        setMsg("Escolha 2 Pokemon na grade de baixo.", COL_GREEN);
+    }
     drawUI();
 
-    while (aptMainLoop()) {
-        u32 kDown;
+    while (aptMainLoop() && !sair) {
+        u32 kDown, kHeld, navHeld, dirCircle = 0;
+        circlePosition cp;
+        int acted = 0;
         hidScanInput();
         kDown = hidKeysDown();
-        if (kDown) {
-            if (kDown & KEY_START) {
-                msgColor = COL_YELLOW;
-                snprintf(msg, sizeof(msg), "Indo pro HOME... (feche com X)");
-                needRedraw = 1;
-                drawUI();
-                aptJumpToHomeMenu();
-                needRedraw = 1;
+        kHeld = hidKeysHeld();
+        /* Repeticao ao segurar o D-pad (navegar a grade/letra/golpes).
+         * Nos detalhes, esq/dir nao repete (troca de aba 1x). */
+        navHeld = kHeld & (KEY_DUP | KEY_DDOWN | KEY_DLEFT | KEY_DRIGHT);
+        if (detalhe >= 0) navHeld &= (KEY_DUP | KEY_DDOWN);
+        if (navHeld != 0 && navHeld == lastHeld) {
+            holdFrames++;
+            if (holdFrames >= 18 && (holdFrames % 5) == 0) kDown |= navHeld;
+        } else {
+            holdFrames = 0;
+        }
+        lastHeld = navHeld;
+        /* Circle Pad: limiar + repeticao controlada (eixo dominante). */
+        hidCircleRead(&cp);
+        if (cp.dx > 45 || cp.dx < -45 || cp.dy > 45 || cp.dy < -45) {
+            int adx = (cp.dx < 0) ? -cp.dx : cp.dx;
+            int ady = (cp.dy < 0) ? -cp.dy : cp.dy;
+            if (adx >= ady) dirCircle = (cp.dx > 0) ? KEY_DRIGHT : KEY_DLEFT;
+            else dirCircle = (cp.dy > 0) ? KEY_DUP : KEY_DDOWN;
+        }
+        if (dirCircle != 0 && dirCircle == circleDir) {
+            circleFrames++;
+            if (circleFrames >= 18 && (circleFrames % 6) == 0) kDown |= dirCircle;
+        } else {
+            circleFrames = 0;
+            if (dirCircle != 0) kDown |= dirCircle;
+        }
+        circleDir = dirCircle;
+        if (detalhe >= 0 && (dirCircle == KEY_DLEFT || dirCircle == KEY_DRIGHT))
+            kDown &= ~(KEY_DLEFT | KEY_DRIGHT);
+
+        if (ajudaFixa) {
+            if ((kDown & (KEY_A | KEY_B | KEY_TOUCH)) != 0) {
+                ajudaFixa = 0;
+                acted = 1;
             }
-            if (detalhe >= 0) {
-                /* Pagina de detalhes: L/R troca a pagina, Cima/Baixo
-                 * passa as paginas de golpes, B volta a comparacao. */
-                if (kDown & KEY_B) {
-                    detalhe = -1;
-                    snprintf(msg, sizeof(msg), "Voltou a comparacao.");
-                    msgColor = COL_GREEN;
-                    needRedraw = 1;
+            if (acted) drawUI();
+            gspWaitForVBlank();
+            continue;
+        }
+        if (needConfirmExit && detalhe < 0 && !picker) {
+            if ((kDown & KEY_A) != 0) {
+                needConfirmExit = 0;
+                setMsg("Continuando no Comparator.", COL_GREEN);
+                acted = 1;
+            } else if ((kDown & KEY_B) != 0) {
+                sair = 1;
+                acted = 1;
+            }
+            if (acted) drawUI();
+            gspWaitForVBlank();
+            continue;
+        }
+        if ((kDown & KEY_START) != 0) {
+            setMsg("Indo pro HOME... (feche com X)", COL_YELLOW);
+            drawUI();
+            aptJumpToHomeMenu();
+            acted = 1;
+        }
+        if ((kDown & KEY_TOUCH) != 0) {
+            touchPosition tp;
+            hidTouchRead(&tp);
+            if (tratarToque(tp.px, tp.py)) acted = 1;
+        }
+        /* Arrastar a barrinha lateral rola a grade junto do dedo. */
+        if (detalhe < 0 && !picker && (kHeld & KEY_TOUCH) != 0 &&
+            (kDown & KEY_TOUCH) == 0) {
+            touchPosition tp;
+            hidTouchRead(&tp);
+            if (tocarBarraRolagem(tp.px, tp.py)) acted = 1;
+        }
+
+        if (detalhe >= 0) {
+            if ((kDown & KEY_B) != 0) {
+                detalhe = -1;
+                setMsg("Voltou a comparacao.", COL_GREEN);
+                acted = 1;
+            }
+            if ((kDown & (KEY_L | KEY_DLEFT)) != 0) {
+                detalhePag = (detalhePag + 2) % 3;
+                detalheMovePage = 0;
+                acted = 1;
+            }
+            if ((kDown & (KEY_R | KEY_DRIGHT | KEY_A)) != 0) {
+                detalhePag = (detalhePag + 1) % 3;
+                detalheMovePage = 0;
+                acted = 1;
+            }
+            if ((kDown & KEY_DUP) != 0) {
+                if (detalhePag == 2 && detalheMovePage > 0) detalheMovePage--;
+                acted = 1;
+            }
+            if ((kDown & KEY_DDOWN) != 0) {
+                if (detalhePag == 2) detalheMovePage++;
+                acted = 1;
+            }
+        } else if (picker) {
+            if ((kDown & (KEY_DUP | KEY_L)) != 0) {
+                pickLetter = (pickLetter == 'A') ? 'Z' : (char)(pickLetter - 1);
+                acted = 1;
+            }
+            if ((kDown & (KEY_DDOWN | KEY_R)) != 0) {
+                pickLetter = (pickLetter == 'Z') ? 'A' : (char)(pickLetter + 1);
+                acted = 1;
+            }
+            if ((kDown & KEY_A) != 0) { aplicarLetra(); acted = 1; }
+            if ((kDown & KEY_X) != 0) { limparLetra(); acted = 1; }
+            if ((kDown & KEY_B) != 0) {
+                picker = 0;
+                setMsg("Busca por letra cancelada.", COL_GRAY);
+                acted = 1;
+            }
+        } else {
+            if ((kDown & KEY_DLEFT) != 0) { selecionarCursor(cursor - 1); acted = 1; }
+            if ((kDown & KEY_DRIGHT) != 0) { selecionarCursor(cursor + 1); acted = 1; }
+            if ((kDown & KEY_DUP) != 0) { selecionarCursor(cursor - GRID_COLS); acted = 1; }
+            if ((kDown & KEY_DDOWN) != 0) { selecionarCursor(cursor + GRID_COLS); acted = 1; }
+            if ((kDown & KEY_L) != 0) { rolarGrade(-1); acted = 1; }
+            if ((kDown & KEY_R) != 0) { rolarGrade(1); acted = 1; }
+            if ((kDown & KEY_A) != 0) { selecionar_atual(); acted = 1; }
+            if ((kDown & KEY_X) != 0) { limpar_lados(); acted = 1; }
+            if ((kDown & KEY_Y) != 0) {
+                picker = 1;
+                pickLetter = filterLetter ? filterLetter : 'A';
+                acted = 1;
+            }
+            if ((kDown & KEY_SELECT) != 0) { trocar_lados(); acted = 1; }
+            if ((kDown & KEY_B) != 0) {
+                if (lado[1].set) {
+                    sprite_liberar(&sprLado[1]);
+                    lado[1].set = 0;
+                    memset(&dispLado[1], 0, sizeof(DispPoke));
+                    setMsg("Lado 2 limpo.", COL_GREEN);
+                } else if (lado[0].set) {
+                    sprite_liberar(&sprLado[0]);
+                    lado[0].set = 0;
+                    memset(&dispLado[0], 0, sizeof(DispPoke));
+                    setMsg("Lado 1 limpo.", COL_GREEN);
+                } else if (filterLetter) {
+                    limparLetra();
+                } else {
+                    needConfirmExit = 1;
                 }
-                if (kDown & KEY_L) {
-                    detalhePag = (detalhePag + 2) % 3;
-                    detalheMovePage = 0;
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_R) {
-                    detalhePag = (detalhePag + 1) % 3;
-                    detalheMovePage = 0;
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_DUP) {
-                    if (detalhePag == 2 && detalheMovePage > 0) detalheMovePage--;
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_DDOWN) {
-                    if (detalhePag == 2) detalheMovePage++;
-                    needRedraw = 1;
-                }
-            } else if (picker) {
-                if (kDown & KEY_DUP) {
-                    pickLetter = (pickLetter == 'A') ? 'Z' : (char)(pickLetter - 1);
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_DDOWN) {
-                    pickLetter = (pickLetter == 'Z') ? 'A' : (char)(pickLetter + 1);
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_A) {
-                    filterLetter = pickLetter;
-                    picker = 0;
-                    cursor = 0; scroll = 0;
-                    rebuildView();
-                    snprintf(msg, sizeof(msg), "Filtro: %c (%d)", filterLetter, viewCount);
-                    msgColor = COL_YELLOW;
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_B) {
-                    picker = 0;
-                    snprintf(msg, sizeof(msg), "Busca por letra cancelada.");
-                    msgColor = COL_GRAY;
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_X) {
-                    filterLetter = 0;
-                    picker = 0;
-                    cursor = 0; scroll = 0;
-                    rebuildView();
-                    snprintf(msg, sizeof(msg), "Filtro limpo.");
-                    msgColor = COL_GREEN;
-                    needRedraw = 1;
-                }
-            } else {
-                if (kDown & KEY_DUP) {
-                    if (viewCount > 0) cursor = (cursor + viewCount - 1) % viewCount;
-                    msg[0] = '\0';
-                    ajustar_scroll();
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_DDOWN) {
-                    if (viewCount > 0) cursor = (cursor + 1) % viewCount;
-                    msg[0] = '\0';
-                    ajustar_scroll();
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_DLEFT) {
-                    cursor -= 10;
-                    if (cursor < 0) cursor = 0;
-                    msg[0] = '\0';
-                    ajustar_scroll();
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_DRIGHT) {
-                    cursor += 10;
-                    if (cursor >= viewCount) cursor = (viewCount > 0) ? viewCount - 1 : 0;
-                    msg[0] = '\0';
-                    ajustar_scroll();
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_L) {
-                    cursor -= 100;
-                    if (cursor < 0) cursor = 0;
-                    msg[0] = '\0';
-                    ajustar_scroll();
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_A) {
-                    selecionar_atual();
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_X) {
-                    limpar_lados();
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_Y) {
-                    picker = 1;
-                    pickLetter = filterLetter ? filterLetter : 'A';
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_B) {
-                    if (lado[1].set) {
-                        sprite_liberar(&sprLado[1]);
-                        lado[1].set = 0;
-                        memset(&dispLado[1], 0, sizeof(DispPoke));
-                        snprintf(msg, sizeof(msg), "Lado 2 limpo.");
-                        msgColor = COL_GREEN;
-                    } else if (lado[0].set) {
-                        sprite_liberar(&sprLado[0]);
-                        lado[0].set = 0;
-                        memset(&dispLado[0], 0, sizeof(DispPoke));
-                        snprintf(msg, sizeof(msg), "Lado 1 limpo.");
-                        msgColor = COL_GREEN;
-                    } else {
-                        snprintf(msg, sizeof(msg), "Nada pra voltar. START vai ao HOME.");
-                        msgColor = COL_GRAY;
-                    }
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_R) {
-                    listMode = listMode ? 0 : 1;
-                    cursor = 0; scroll = 0;
-                    rebuildView();
-                    snprintf(msg, sizeof(msg), "Lista: %s (%d)",
-                             (listMode == 0) ? "Especies" : "Formas", viewCount);
-                    msgColor = COL_YELLOW;
-                    needRedraw = 1;
-                }
-                if (kDown & KEY_SELECT) {
-                    trocar_lados();
-                    needRedraw = 1;
-                }
+                acted = 1;
             }
         }
-        drawUI();
+        if (acted) drawUI();
         gspWaitForVBlank();
     }
 
+    for (i = 0; i < GRADE_MAX_SPRITES; i++) sprite_liberar(&gradeSprites[i]);
+    sprite_liberar(&spriteGrande);
     sprite_liberar(&sprLado[0]);
     sprite_liberar(&sprLado[1]);
     if (sheet != NULL) C2D_SpriteSheetFree(sheet);
     if (textBuf != NULL) C2D_TextBufDelete(textBuf);
-    bgm_exit();
+    bgm_exit(); /* antes do romfsExit: o BGM le romfs:/bgm.wav */
     romfsExit();
     C2D_Fini();
     C3D_Fini();

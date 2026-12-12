@@ -4,13 +4,11 @@
  * Tipos, tabela de efetividade (Gen 6+, com o tipo Fada e o nerf do
  * Aço), estrutura de cada Pokémon e as regras de vitrine.
  *
- * REGRA DE VITRINE: espécies da Gen 8 e da Gen 9 (e formas dessas
- * gerações) NÃO existem nos jogos de 3DS — elas aparecem na lista e
- * na comparação SÓ PARA VER ("só vitrine"), marcadas como tal.
- * Este app NÃO edita saves e NÃO injeta nada: ele só compara.
- * A mesma regra vale para itens, natures, formas e habilidades
- * mostradas nas informações: o que é de jogo posterior e não existe
- * nos jogos de 3DS fica só de vitrine.
+ * Espécies da Gen 8 e da Gen 9 (e formas dessas gerações) não
+ * existem nos jogos de 3DS, mas aqui aparecem iguais às demais:
+ * este app NÃO edita saves e NÃO injeta nada, ele só compara —
+ * por isso NÃO há contorno vermelho nem texto de vitrine na tela
+ * (o contorno é só para editores de save, Editor/Cloner).
  *
  * NOMES: os nomes de espécies, habilidades e golpes são os oficiais
  * em inglês, como nos jogos de 3DS (que não têm pt-BR). Toda a
@@ -102,8 +100,8 @@ static inline u8 dex_para_gen(u16 dex) {
     return 9;
 }
 
-/* 1 = só vitrine (Gen 8/9: não existe nos jogos de 3DS);
- * 0 = normal (Gen 1-7: existe nos jogos de 3DS). */
+/* 1 = Gen 8/9 (não existe nos jogos de 3DS; aqui só compara,
+ * sem marcação na tela); 0 = Gen 1-7. */
 static inline int poke_eh_vitrine(u16 dex) {
     return dex_para_gen(dex) >= 8;
 }
