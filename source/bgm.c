@@ -81,6 +81,16 @@ static void *carregar_wav(u32 *out_amostras)
     return buf;
 }
 
+static int dsp_disponivel(void) {
+    /* Sem dspfirm.cdc no SD o NDSP pode crashar em titulo instalado
+     * (o HBL fornece DSP, por isso no .3dsx funcionava). Sem o
+     * arquivo: silencio, app segue normal. */
+    FILE *f = fopen("sdmc:/3ds/dspfirm.cdc", "rb");
+    if (!f) return 0;
+    fclose(f);
+    return 1;
+}
+
 void bgm_init(void)
 {
     u32 amostras = 0;
@@ -90,7 +100,7 @@ void bgm_init(void)
     if (g_started) return;
     g_buf = carregar_wav(&amostras);
     if (!g_buf || amostras == 0) return; /* sem BGM: silencioso */
-    if (ndspInit() != 0) {                /* sem DSP: silencioso */
+    if (!dsp_disponivel() || ndspInit() != 0) {                /* sem DSP: silencioso */
         linearFree(g_buf);
         g_buf = NULL;
         return;
