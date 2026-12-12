@@ -4,7 +4,7 @@
 
 **por DarknessMetal7**
 
-Escolha **dois Pokémon** na tela de baixo e compare lado a lado na tela de cima: sprite, nome, número na Pokédex, tipos, habilidades, stats base (HP, Ataque, Defesa, Sp. Atk, Sp. Def, Velocidade) + total, golpes principais e **quem leva vantagem de tipo contra quem** (melhor STAB de cada lado). As barras de stats mostram o **vencedor de cada stat em verde**.
+Escolha **dois Pokémon** na **grade de toque 6×5** da tela de baixo (visual Opção A estilo PKSM, igual ao da Pokédex 3DS edition: sprites grandes e espaçados, barrinha lateral de rolagem) e compare lado a lado na tela de cima: cartão de cada lado com sprite grande, nome, número na Pokédex, tipos, habilidades e golpes principais; abaixo, stats base (HP, Ataque, Defesa, Sp. Atk, Sp. Def, Velocidade) + total e **quem leva vantagem de tipo contra quem** (melhor STAB de cada lado). As barras de stats mostram o **vencedor de cada stat em verde**. O lado ainda vazio mostra a **prévia grande do Pokémon sob o cursor** (moldura amarela), para decidir antes de confirmar. Toca a **música dubstep-metal** em loop (embutida) e o `.cia` tem som de banner próprio.
 
 Aperte **A num Pokémon já escolhido** para abrir a **página de detalhes** dele, com tudo: sprite grande, **altura e peso**, total de stats (BST), **habilidades com a descrição em pt-BR** (a oculta está marcada), **TODOS os golpes** que ele aprende, **cadeia de evoluções**, **fraquezas, resistências e imunidades** de tipo e uma linha de **sugestão** (melhor nature + item segurado).
 
@@ -16,15 +16,16 @@ Repositório: https://github.com/DarknessMetal7/Comparador-de-Pokemon
 
 | Botão | Ação |
 |---|---|
-| D-pad Cima/Baixo | Navegar na lista (1 por 1) |
-| D-pad Esq/Dir | Pular 10 |
-| L | Voltar 100 |
-| A | Escolher para o lado 1, depois para o lado 2 (A de novo troca o lado 2) |
+| D-pad / Circle Pad | Mover o cursor na grade (segurar repete) |
+| Toque na grade | 1º toque seleciona, 2º toque no mesmo Pokémon confirma (igual ao A) |
+| Toque na barrinha lateral | Rolar a grade (tocar ou arrastar) |
+| L / R | Rolar a grade de página (anterior / próxima) |
+| A | Escolher para o Lado 1, depois para o Lado 2 (A de novo troca o Lado 2) |
 | A (num Pokémon já escolhido) | Abrir a **página de detalhes** dele |
+| Botões de toque | **Buscar** (letra) / **Formas** ⇄ **Espécies** (1025 ⇄ 58) / **Limpar** / **Ajuda** |
+| Y | Busca por letra (Cima/Baixo ou L/R muda a letra, A aplica, B cancela, X limpa o filtro) |
 | X | Limpar a seleção (os dois lados) |
-| Y | Busca por letra (Cima/Baixo muda a letra, A aplica, B cancela, X limpa o filtro) |
-| B | Voltar (cancela a busca por letra, ou limpa o último lado escolhido; nos detalhes, sai) |
-| R | Alternar a lista entre **Espécies (1025)** e **Formas (58)** |
+| B | Voltar (cancela a busca, limpa o último lado ou o filtro; sem nada, pede confirmação para sair) |
 | SELECT | Trocar os lados |
 | START | Minimizar para o HOME Menu (sem fechar; feche com X no HOME) |
 
@@ -32,9 +33,9 @@ Repositório: https://github.com/DarknessMetal7/Comparador-de-Pokemon
 
 | Botão | Ação |
 |---|---|
-| L / R | Trocar entre **Info** (altura, peso, BST, tipos, evolução, sugestão, efetividade) / **Habilidades** (cada uma com a descrição em pt-BR) / **Golpes** (learnset completo) |
+| L / R, D-pad Esq/Dir ou toque nas abas | Trocar entre **Info** (altura, peso, BST, tipos, evolução, sugestão, efetividade) / **Habilidades** (cada uma com a descrição em pt-BR) / **Golpes** (learnset completo) |
 | D-pad Cima/Baixo | Passar as páginas de golpes (16 por página) |
-| B | Voltar à comparação |
+| B (ou toque em Voltar) | Voltar à comparação |
 
 ## Como instalar
 
@@ -44,19 +45,17 @@ Repositório: https://github.com/DarknessMetal7/Comparador-de-Pokemon
 
 Requisitos: 3DS com CFW (Luma3DS). Funciona 100% offline.
 
-## Cobertura e regras de vitrine
+## Cobertura
 
 - **Todos os 1025 Pokémon** (Gens 1–9) + **58 formas regionais** (Alola, Galar, Hisui, Paldea).
-- **Normal:** espécies das Gens 1–7 (compatíveis com os jogos de 3DS).
-- **VITRINE (só de vitrine):** espécies das Gens 8 e 9 (Galar, Hisui, Paldea) — aparecem na comparação para ver, marcadas com `[VITRINE]` em vermelho. Não existe nenhuma função de injeção/clone neste app.
-- As mesmas regras valem para **formas, habilidades, itens e natures** mostrados nas informações: o que é de jogos posteriores e não existe nos jogos de 3DS aparece só como vitrine, com marcação clara.
+- Espécies/formas de qualquer geração aparecem **iguais às demais, sem contorno vermelho e sem texto de vitrine**: o contorno vermelho é só para os editores de save (Editor/Cloner), onde ele indica que não dá para injetar naquele jogo. Este app não injeta nem clona nada — só compara, então não há o que bloquear.
 - A comparação de vantagem de tipo usa a tabela de efetividade da Gen 6+ (inclui o tipo Fada). O multiplicador é exato: 0x, 0.25x, 0.5x, 1x, 2x e 4x.
 
 ## Sprites
 
-Os sprites dos 1025 Pokémon **vêm EMBUTIDOS no app** (`romfs:/sprites/NNNN.png`, PNGs 96x96, fonte PokeAPI/sprites) — **zero configuração, zero arquivos no SD**. O app carrega do romfs, sob demanda, só o sprite do Pokémon exibido/selecionado (no máximo 2 texturas vivas: lado 1 e lado 2), porque os 1025 sprites **não cabem na VRAM do 3DS** (só 6 MB) — o app nunca carrega o pacote inteiro. O pacote embutido pesa ~1,1 MB, então o `.cia`/`.3dsx` cresce só ~1,1 MB.
+Os sprites dos 1025 Pokémon **vêm EMBUTIDOS no app** (`romfs:/sprites/NNNN.png`, PNGs 96x96, fonte PokeAPI/sprites) — **zero configuração, zero arquivos no SD**. O app carrega do romfs, sob demanda, só o que está na tela: a **página atual da grade** (30 sprites pré-reduzidos a 48px, cache por página, ~480 KB) + os **sprites grandes do cursor e dos 2 lados** (96px, 64 KB cada; ~672 KB no total), porque os 1025 sprites **não cabem na VRAM do 3DS** (só 6 MB) — o app nunca carrega o pacote inteiro. As cores foram corrigidas (o lodepng entrega R,G,B,A e o GPU_RGBA8 espera A,B,G,R; a inversão de bytes `__builtin_bswap32` no upload acabou com os sprites cinza/desbotados). O pacote embutido pesa ~1,1 MB, então o `.cia`/`.3dsx` cresce só ~1,1 MB.
 
-**Sobrescrita opcional no SD:** se você quiser um sprite personalizado para alguma espécie, coloque o PNG em `sdmc:/3ds/PokemonComparator/sprites/NNNN.png` (um PNG por espécie, nomeado pelo número da Pokédex com 4 dígitos — ex.: `0001.png` = Bulbasaur, `0025.png` = Pikachu). O app procura **primeiro no SD e depois no romfs** — o arquivo do SD vence. Formas usam o sprite da espécie base. Sem sprite em nenhum dos dois lugares, o app desenha um **placeholder** (bola + "?") e continua com todas as informações em texto — o app funciona 100% sem sprites.
+**Sobrescrita opcional no SD:** se você quiser um sprite personalizado para alguma espécie, coloque o PNG em `sdmc:/3ds/PokemonComparator/sprites/NNNN.png` (um PNG por espécie, nomeado pelo número da Pokédex com 4 dígitos — ex.: `0001.png` = Bulbasaur, `0025.png` = Pikachu). O app procura **primeiro no SD e depois no romfs** — o arquivo do SD vence. Formas usam o sprite da espécie base. Sem sprite em nenhum dos dois lugares, o app desenha o **emblema do tipo** e continua com todas as informações em texto — o app funciona 100% sem sprites.
 
 **Como obter sprites personalizados:** use a ferramenta `tools/download_sprites.py` (não baixa nada sozinha — você escolhe os Dex):
 
@@ -112,10 +111,10 @@ Tema escuro, referência a Umbreon/Dark. `icon.png` (48x48), `banner.png` (256x1
 
 ## Limitações conhecidas
 
-- **Não testado em 3DS real nem em save real** — o primeiro build é no GitHub Actions; o teste no console ainda precisa acontecer.
+- **Visual novo (grade Opção A) ainda não testado em 3DS real** — o build é no GitHub Actions; o teste no console ainda precisa acontecer (o app não escreve em save nenhum).
 - Sprites: embutidos no romfs — funcionam com zero arquivos no SD; o SD só serve como sobrescrita opcional (ver "Sprites").
 - Orientação do sprite: verificada contra o código-fonte do tex3ds e do Anemone3DS — o sprite aparece de pé, sem correção (ver comentário em `source/sprite.c`).
-- A lista de formas (R) tem 58 entradas; a busca por letra nela só encontra letras que existem em nomes de formas (A, B, G, H, P).
+- A lista de formas (botão **Formas**) tem 58 entradas; a busca por letra nela só encontra letras que existem em nomes de formas (A, B, G, H, P).
 - Learnset: grupo de versão mais recente (até Legends: Z-A); golpes removidos em jogos mais novos podem não aparecer, exceto os 4 principais (sempre incluídos).
 - Formas: altura, peso, learnset, evolução e sugestão são os da espécie base (aproximação).
 - 7 descrições de habilidades marcadas com `[?] ` (ver "Dados e fontes").
