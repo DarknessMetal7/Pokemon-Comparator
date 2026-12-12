@@ -54,6 +54,7 @@ typedef u32 Handle;
 
 #define GPU_RGBA8 0
 #define GPU_NEAREST 0
+#define GPU_LINEAR 1
 
 typedef struct { void *data; u16 width; u16 height; } C3D_Tex;
 typedef struct { void *ptr; } C3D_RenderTarget;
@@ -64,6 +65,13 @@ int aptMainLoop(void);
 void aptJumpToHomeMenu(void);
 void hidScanInput(void);
 u32 hidKeysDown(void);
+u32 hidKeysHeld(void); /* repeticao do D-pad / arrastar barrinha */
+typedef struct { u16 px; u16 py; } touchPosition;
+void hidTouchRead(touchPosition *pos);
+typedef struct { s16 dx; s16 dy; } circlePosition;
+void hidCircleRead(circlePosition *pos);
+Result romfsInit(void);
+void romfsExit(void);
 void gspWaitForVBlank(void);
 void C3D_Init(size_t cmdBufSize);
 void C3D_Fini(void);
@@ -73,3 +81,27 @@ int C3D_TexInit(C3D_Tex *tex, u16 width, u16 height, int fmt);
 void C3D_TexSetFilter(C3D_Tex *tex, int magFilter, int minFilter);
 void C3D_TexDelete(C3D_Tex *tex);
 void C3D_TexFlush(C3D_Tex *tex);
+
+/* NDSP (bgm.c) */
+#define NDSP_OUTPUT_STEREO 0
+#define NDSP_INTERP_LINEAR 0
+#define NDSP_FORMAT_MONO_PCM16 0
+typedef struct {
+    const void *data_vaddr;
+    u32 nsamples;
+    bool looping;
+    int status;
+} ndspWaveBuf;
+Result ndspInit(void);
+void ndspExit(void);
+void ndspSetOutputMode(int mode);
+void ndspChnReset(int chn);
+void ndspChnSetInterp(int chn, int interp);
+void ndspChnSetRate(int chn, float rate);
+void ndspChnSetFormat(int chn, int format);
+void ndspChnSetMix(int chn, float mix[12]);
+void ndspChnWaveBufAdd(int chn, ndspWaveBuf *buf);
+void ndspChnWaveBufClear(int chn);
+void *linearAlloc(size_t size);
+void linearFree(void *mem);
+void DSP_FlushDataCache(const void *addr, u32 size);

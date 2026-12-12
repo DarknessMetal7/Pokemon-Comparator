@@ -36,6 +36,7 @@ void C2D_TextBufDelete(C2D_TextBuf buf);
 void C2D_TextBufClear(C2D_TextBuf buf);
 void C2D_TextParse(C2D_Text *text, C2D_TextBuf buf, const char *str);
 void C2D_TextOptimize(C2D_Text *text);
+void C2D_TextGetDimensions(const C2D_Text *text, float scaleX, float scaleY, float *outWidth, float *outHeight);
 void C2D_DrawText(const C2D_Text *text, unsigned int flags, float x, float y, float z, float scaleX, float scaleY, u32 color);
 C2D_SpriteSheet C2D_SpriteSheetLoadFromMem(const void *mem, size_t size);
 void C2D_SpriteSheetFree(C2D_SpriteSheet sheet);
