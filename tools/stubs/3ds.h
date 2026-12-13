@@ -73,6 +73,7 @@ void hidCircleRead(circlePosition *pos);
 Result romfsInit(void);
 void romfsExit(void);
 void gspWaitForVBlank(void);
+void svcSleepThread(s64 ns);
 void C3D_Init(size_t cmdBufSize);
 void C3D_Fini(void);
 void C3D_FrameBegin(int flags);
