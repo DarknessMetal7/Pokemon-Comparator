@@ -1378,6 +1378,7 @@ int main(int argc, char *argv[]) {
             }
             if (acted) drawUI();
             gspWaitForVBlank();
+            svcSleepThread(2 * 1000 * 1000LL); /* cede CPU p/ NDSP/BGM: sem desenhar, o vblank retorna na hora e o laco (prioridade 16) sufocava a musica */
             continue;
         }
         if (needConfirmExit && detalhe < 0 && !picker) {
@@ -1391,6 +1392,7 @@ int main(int argc, char *argv[]) {
             }
             if (acted) drawUI();
             gspWaitForVBlank();
+            svcSleepThread(2 * 1000 * 1000LL); /* cede CPU p/ NDSP/BGM: sem desenhar, o vblank retorna na hora e o laco (prioridade 16) sufocava a musica */
             continue;
         }
         if ((kDown & KEY_START) != 0) {
@@ -1488,6 +1490,7 @@ int main(int argc, char *argv[]) {
         }
         if (acted) drawUI();
         gspWaitForVBlank();
+        svcSleepThread(2 * 1000 * 1000LL); /* cede CPU p/ NDSP/BGM: sem desenhar, o vblank retorna na hora e o laco (prioridade 16) sufocava a musica */
     }
 
     for (i = 0; i < GRADE_MAX_SPRITES; i++) sprite_liberar(&gradeSprites[i]);
