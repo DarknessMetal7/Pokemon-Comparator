@@ -1396,9 +1396,18 @@ int main(int argc, char *argv[]) {
             continue;
         }
         if ((kDown & KEY_START) != 0) {
-            setMsg("Indo pro HOME... (feche com X)", COL_YELLOW);
-            drawUI();
-            aptJumpToHomeMenu();
+            /* aptJumpToHomeMenu() so vale no .cia instalado: no
+             * .3dsx do Homebrew Launcher nao ha titulo pra
+             * suspender e o salto pode crashar (mesma familia do
+             * crash de START do Editor, 2026-12-15). No HBL, o
+             * START sai limpo pelo mesmo caminho do B/B. */
+            if (envIsHomebrew()) {
+                sair = 1;
+            } else {
+                setMsg("Indo pro HOME... (feche com X)", COL_YELLOW);
+                drawUI();
+                aptJumpToHomeMenu();
+            }
             acted = 1;
         }
         if ((kDown & KEY_TOUCH) != 0) {
