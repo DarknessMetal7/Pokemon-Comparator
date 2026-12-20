@@ -26,57 +26,58 @@ jobs:
           fi
           ls "$DEVKITPRO/libctru/lib/libcitro2d.a" "$DEVKITPRO/libctru/lib/libcitro3d.a" 2>/dev/null || echo "citro2d/citro3d nao encontrados em \$DEVKITPRO/libctru/lib - o make vai mostrar o erro"
 
-      # Sprites embutidos: os 1.025 PNGs nao vao soltos no repo (o
-      # upload web nao aguenta 1.025 arquivos) — vao num zip em
+      # Sprites embutidos: os 1.025 PNGs de especies + 289 de formas
+      # (297 formas; faltam 8 montarias Koraidon/Miraidon sem sprite
+      # na fonte) nao vao soltos no repo — vao num zip em
       # tools/sprites.zip e sao extraidos aqui para romfs/sprites/
-      # ANTES do make. Sem o zip, o app compila igual mas mostra o
-      # placeholder (o sprite.c le romfs:/sprites).
+      # (+ romfs/sprites/formas/) ANTES do make.
       - name: Extrair sprites embutidos p/ romfs
         run: |
           set -e
           test -f tools/sprites.zip
           unzip -o tools/sprites.zip -d romfs/
-          test "$(ls romfs/sprites | wc -l)" -eq 1025
+          test "$(ls romfs/sprites/*.png | wc -l)" -eq 1025
+          test "$(ls romfs/sprites/formas/*.png | wc -l)" -eq 289
           ls romfs/sprites | head -3
+
+      # BGM em loop via NDSP: romfs/bgm.wav embutido junto dos
+      # sprites; se faltar, o build falha de proposito para a
+      # musica nao sumir em silencio.
+      - name: Conferir musica de fundo no romfs
+        run: |
+          set -e
+          test -f romfs/bgm.wav
+          ls -lh romfs/bgm.wav
 
       - name: Build 3DSX e SMDH
         run: make
 
-      - name: Cache bannertool e makerom
-        uses: actions/cache@v4
-        id: cache-tools
-        with:
-          path: tools
-          # A chave muda se o workflow mudar, ai as ferramentas sao
-          # baixadas/compiladas de novo. Sem cache (primeira execucao
-          # ou cache expirado), o passo seguinte instala tudo.
-          key: 3ds-tools-bannertool-1.2.2-projectctr-${{ hashFiles('.github/workflows/build.yml') }}
-
+      # SEM actions/cache com path tools: o cache restaurava a pasta
+      # tools inteira (sprites.zip e scripts antigos) por cima do
+      # checkout, e o build saia com os sprites velhos. As
+      # ferramentas vao para /usr/local/bin, fora do repo.
       - name: Instalar bannertool e makerom
-        if: steps.cache-tools.outputs.cache-hit != 'true'
         run: |
           set -e
-          mkdir -p tools
           curl -fL https://github.com/Epicpkmn11/bannertool/releases/download/v1.2.2/bannertool.zip -o /tmp/bannertool.zip
           python3 -m zipfile -e /tmp/bannertool.zip /tmp/bannertool
-          cp /tmp/bannertool/linux-x86_64/bannertool tools/bannertool
-          chmod +x tools/bannertool
+          cp /tmp/bannertool/linux-x86_64/bannertool /usr/local/bin/bannertool
+          chmod +x /usr/local/bin/bannertool
+          test -x /usr/local/bin/bannertool
           rm -rf /tmp/Project_CTR
           git clone --recursive https://github.com/3DSGuy/Project_CTR.git /tmp/Project_CTR
           make -C /tmp/Project_CTR/makerom deps -j2
           make -C /tmp/Project_CTR/makerom program -j2
-          cp /tmp/Project_CTR/makerom/bin/makerom tools/makerom
-          chmod +x tools/makerom
-          test -x tools/bannertool
-          test -x tools/makerom
-          ls -l tools/bannertool tools/makerom
+          cp /tmp/Project_CTR/makerom/bin/makerom /usr/local/bin/makerom
+          chmod +x /usr/local/bin/makerom
+          test -x /usr/local/bin/makerom
+          ls -l /usr/local/bin/bannertool /usr/local/bin/makerom
 
       - name: Build CIA
         run: |
           set -e
-          export PATH="$PWD/tools:$PATH"
-          test -x tools/bannertool
-          test -x tools/makerom
+          test -x /usr/local/bin/bannertool
+          test -x /usr/local/bin/makerom
           ls -l
           test -f PokemonComparatorReal.rsf
           BANNER=$(find . -maxdepth 2 -name "banner.png" | head -n 1)
@@ -86,9 +87,9 @@ jobs:
           echo "BANNER=$BANNER ICON=$ICON"
           mkdir -p build
           # Som do banner (menu HOME, so no .cia instalado): usa o
-          # banner.wav da raiz do repo (22050 Hz mono). Se ele ainda
-          # nao tiver sido enviado, cai pro silencio e o build nao
-          # quebra.
+          # banner.wav da raiz do repo (stereo 44100 Hz, ~2,8 s —
+          # banner.wav mono quebra o som do banner). Se faltar, o
+          # build falha de proposito para o som nao sumir.
           test -s banner.wav
           md5sum banner.wav
           AUDIO=banner.wav
