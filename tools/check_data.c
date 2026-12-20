@@ -1,6 +1,6 @@
 /* Harness de dados do Pokémon Comparator (roda no PC com gcc).
  * Inclui as tabelas reais (pokedex.c + dados_extra.c) e confere:
- * contagens (1025 espécies, 58 formas), altura/peso/BST de 10 espécies
+ * contagens (1025 espécies, 297 formas), altura/peso/BST de 10 espécies
  * conferidas à mão, learnsets (todos os golpes), evoluções e sugestões
  * do GUIA_RESUMO, descrições de habilidades e a tabela de tipos.
  * Uso: gcc -I tools/stubs -I source tools/check_data.c -o /tmp/check_data
@@ -64,7 +64,7 @@ int main(void) {
     char msg[160];
 
     ok(POKEDEX_COUNT == 1025, "POKEDEX_COUNT == 1025");
-    ok(POKE_FORMAS_COUNT == 58, "POKE_FORMAS_COUNT == 58");
+    ok(POKE_FORMAS_COUNT == 297, "POKE_FORMAS_COUNT == 297");
     ok(LEARN_TOTAL > 40000, "LEARN_TOTAL > 40000");
     ok(NOME_GOLPE_MAX == 919, "NOME_GOLPE_MAX == 919");
 
@@ -160,10 +160,34 @@ int main(void) {
         ok(com_interrogacao == 7, "exatamente 7 descricoes com [?]");
     }
 
-    /* Formas: primeira e última, e dados da base. */
-    ok(POKE_FORMAS[0].dex == 19, "primeira forma: Alolan Rattata (#19)");
-    ok(POKE_FORMAS[57].dex == 194, "ultima forma: Paldean Wooper (#194)");
-    ok(POKE_FORMAS_COUNT == 58, "58 formas");
+    /* Formas (297, mesma ordem da Pokedex = indice do sprite):
+     * primeira, ultima, amostras Mega/Alola/Galar/Hisui e sanidade
+     * de todas (dex valido, nome, tipos, stats > 0). */
+    ok(POKE_FORMAS[0].dex == 3, "primeira forma: Venusaur Gigantamax (#3)");
+    ok(strcmp(POKE_FORMAS[0].nome, "Venusaur Gigantamax") == 0,
+       "forma 0 = Venusaur Gigantamax");
+    ok(POKE_FORMAS[3].dex == 6 &&
+       strcmp(POKE_FORMAS[3].nome, "Charizard Mega X") == 0 &&
+       POKE_FORMAS[3].tipo2 == T_DRAGAO && POKE_FORMAS[3].atk == 130,
+       "forma 3 = Charizard Mega X (Fogo/Dragao, ATQ 130)");
+    ok(strcmp(POKE_FORMAS[15].nome, "Raichu de Alola") == 0,
+       "forma 15 = Raichu de Alola");
+    ok(strcmp(POKE_FORMAS[25].nome, "Meowth de Galar") == 0,
+       "forma 25 = Meowth de Galar");
+    ok(strcmp(POKE_FORMAS[28].nome, "Arcanine de Hisui") == 0,
+       "forma 28 = Arcanine de Hisui");
+    ok(POKE_FORMAS[296].dex == 1024, "ultima forma: Terapagos (#1024)");
+    ok(POKE_FORMAS_COUNT == 297, "297 formas");
+    for (i = 0; i < POKE_FORMAS_COUNT; i++) {
+        const PokeForma *f = &POKE_FORMAS[i];
+        snprintf(msg, sizeof(msg), "forma %d dex valido", i);
+        ok(f->dex >= 1 && f->dex <= 1025, msg);
+        snprintf(msg, sizeof(msg), "forma %d nome/tipos/stats", i);
+        ok(f->nome[0] != '\0' && f->tipo1 < NUM_TIPOS &&
+           (f->tipo2 < NUM_TIPOS || f->tipo2 == T_NENHUM) &&
+           f->hp > 0 && f->atk > 0 && f->def > 0 && f->spa > 0 &&
+           f->spd > 0 && f->spe > 0, msg);
+    }
 
     /* Tabela de tipos: sanidade. */
     ok(tipo_mult(T_FOGO, T_GRAMA, T_NENHUM) == 8, "Fogo 2x contra Grama");
