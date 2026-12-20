@@ -37,6 +37,11 @@
  *  (limpa o ultimo lado; sem nada, pede confirmacao p/ sair) |
  *  START: minimizar para o HOME Menu (sem fechar).
  *
+ * Formas: lista completa de 297 (regionais, Mega, Gigantamax e
+ * demais — mesma tabela/ordem da Pokedex), com sprite proprio
+ * embutido em 289 delas (romfs:/sprites/formas/%03d.png, indice
+ * global); as 8 montarias Koraidon/Miraidon sem sprite na fonte
+ * mostram o sprite da especie base, com aviso nos detalhes.
  * Sprites EMBUTIDOS no romfs (tools/sprites.zip + build.yml):
  * cache por pagina da grade (30 pre-reduzidos a 48px, textura
  * 64x64 = 16 KB cada, ~480 KB) + sprites grandes do cursor e
@@ -190,6 +195,7 @@ static int romfsOk = 0;
 typedef struct { int set; int isForma; int idx; } Lado;
 static Lado lado[2];
 static Sprite sprLado[2];
+static int sprLadoEhBase[2]; /* forma sem sprite proprio: base */
 static DispPoke dispLado[2]; /* ultimo DispPoke resolvido de cada lado */
 
 /* Previa do cursor (lado vazio da comparacao + sprite grande). */
@@ -358,6 +364,7 @@ static int gradeSpritesPagina = -1;
 static int gradeSpritesVersao = -1;
 static Sprite spriteGrande;
 static u16 spriteGrandeDex = 0;
+static int spriteGrandeForma = -1; /* -1 especie, >=0 indice da forma */
 
 static int paginaAtual(void) {
     if (viewCount <= 0) return 0;
@@ -377,8 +384,18 @@ static void carregarPaginaGrade(void) {
     for (i = 0; i < GRADE_MAX_SPRITES; i++) {
         int pos = base + i;
         if (pos >= viewCount) break;
-        sprite_carregar_reduzido(dex_da_entrada(listMode, viewIdx[pos]),
-                                 &gradeSprites[i], GRADE_SPRITE_MAX);
+        if (listMode == 1) {
+            /* Sprite proprio da forma; sem ele (8 montarias), base. */
+            if (!sprite_carregar_forma_reduzido(viewIdx[pos],
+                                                &gradeSprites[i],
+                                                GRADE_SPRITE_MAX))
+                sprite_carregar_reduzido(
+                    dex_da_entrada(listMode, viewIdx[pos]),
+                    &gradeSprites[i], GRADE_SPRITE_MAX);
+        } else {
+            sprite_carregar_reduzido(dex_da_entrada(listMode, viewIdx[pos]),
+                                     &gradeSprites[i], GRADE_SPRITE_MAX);
+        }
     }
     gradeSpritesPagina = pagina;
     gradeSpritesVersao = viewVersao;
@@ -403,6 +420,7 @@ static void garantirCursor(void) {
         if (spriteGrandeDex != 0) {
             sprite_liberar(&spriteGrande);
             spriteGrandeDex = 0;
+            spriteGrandeForma = -1;
         }
         return;
     }
@@ -415,10 +433,15 @@ static void garantirCursor(void) {
         dispCursorIdx = idx;
     }
     dex = dispCursor.dex;
-    if (dex != spriteGrandeDex) {
-        sprite_liberar(&spriteGrande);
-        spriteGrandeDex = dex;
-        sprite_carregar(dex, &spriteGrande);
+    {
+        int forma = (listMode == 1) ? idx : -1;
+        if (dex != spriteGrandeDex || forma != spriteGrandeForma) {
+            sprite_liberar(&spriteGrande);
+            spriteGrandeDex = dex;
+            spriteGrandeForma = forma;
+            if (forma < 0 || !sprite_carregar_forma(forma, &spriteGrande))
+                sprite_carregar(dex, &spriteGrande);
+        }
     }
 }
 
@@ -508,7 +531,13 @@ static void rolarGrade(int dir) {
 
 static void carregar_sprite_lado(int n) {
     sprite_liberar(&sprLado[n]);
+    sprLadoEhBase[n] = 0;
     if (!lado[n].set) return;
+    if (lado[n].isForma &&
+        sprite_carregar_forma(lado[n].idx, &sprLado[n]))
+        return; /* sprite proprio da forma */
+    /* Especie, ou forma sem sprite na fonte (8 montarias). */
+    sprLadoEhBase[n] = lado[n].isForma;
     sprite_carregar(dex_da_entrada(lado[n].isForma, lado[n].idx), &sprLado[n]);
 }
 static void resolver_lado(int n) {
@@ -562,6 +591,7 @@ static void limpar_lados(void) {
     detalhe = -1;
     for (i = 0; i < 2; i++) {
         sprite_liberar(&sprLado[i]);
+        sprLadoEhBase[i] = 0;
         lado[i].set = 0;
         memset(&dispLado[i], 0, sizeof(DispPoke));
     }
@@ -579,6 +609,8 @@ static void trocar_lados(void) {
     }
     tmpL = lado[0]; lado[0] = lado[1]; lado[1] = tmpL;
     tmpS = sprLado[0]; sprLado[0] = sprLado[1]; sprLado[1] = tmpS;
+    { int tmpB = sprLadoEhBase[0];
+      sprLadoEhBase[0] = sprLadoEhBase[1]; sprLadoEhBase[1] = tmpB; }
     tmpD = dispLado[0]; dispLado[0] = dispLado[1]; dispLado[1] = tmpD;
     setMsg("Lados trocados.", COL_GREEN);
     needConfirmExit = 0;
@@ -1053,7 +1085,7 @@ static void desenharDetalheTopo(void) {
         painel(10.0f, 44.0f, 132.0f, 96.0f, COL_PANEL, COL_PURPLE);
         C2D_DrawCircleSolid(76.0f, 88.0f, 0.25f, 36.0f, C2D_Color32(42, 25, 82, 255));
         desenharSprite(&sprLado[n], d->tipo1, 76.0f, 88.0f, 68.0f);
-        if (lado[n].isForma)
+        if (lado[n].isForma && sprLadoEhBase[n])
             desenharTextoCentro("(sprite da especie base)", 76.0f, 126.0f, 0.34f, COL_GRAY);
         painel(152.0f, 44.0f, 238.0f, 96.0f, COL_PANEL, COL_LINE);
         {
@@ -1481,11 +1513,13 @@ int main(int argc, char *argv[]) {
             if ((kDown & KEY_B) != 0) {
                 if (lado[1].set) {
                     sprite_liberar(&sprLado[1]);
+                    sprLadoEhBase[1] = 0;
                     lado[1].set = 0;
                     memset(&dispLado[1], 0, sizeof(DispPoke));
                     setMsg("Lado 2 limpo.", COL_GREEN);
                 } else if (lado[0].set) {
                     sprite_liberar(&sprLado[0]);
+                    sprLadoEhBase[0] = 0;
                     lado[0].set = 0;
                     memset(&dispLado[0], 0, sizeof(DispPoke));
                     setMsg("Lado 1 limpo.", COL_GREEN);

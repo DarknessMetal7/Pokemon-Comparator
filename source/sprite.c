@@ -1,9 +1,12 @@
 /* Pokemon Comparator — Sprites EMBUTIDOS no romfs (sob demanda)
  * por DarknessMetal7.
  *
- * Os sprites dos 1.025 Pokemon vao EMBUTIDOS no .cia/.3dsx, em
- * romfs:/sprites/%04d.png (96x96, fonte PokeAPI — os mesmos PNGs
- * dos projetos irmaos, ver tools/sprites.zip), e o app
+ * Os sprites dos 1.025 Pokemon + 289 das 297 formas (Alola,
+ * Galar, Hisui, Mega, Gigantamax etc. — mesma ordem/indice da
+ * Pokedex 3DS edition) vao EMBUTIDOS no .cia/.3dsx, em
+ * romfs:/sprites/%04d.png e romfs:/sprites/formas/%03d.png
+ * (96x96, fonte PokeAPI — os mesmos PNGs dos projetos irmaos,
+ * ver tools/sprites.zip), e o app
  * carrega do romfs so o que esta na tela: a pagina atual da grade
  * 6x5 (30 sprites pre-reduzidos, cache em main.c) + os sprites
  * grandes do cursor e dos 2 lados da comparacao. Sem nenhuma configuracao do usuario,
@@ -60,7 +63,10 @@
  * ja foi testada no 3DS real e a orientacao estava certa; esta
  * reconstrucao nao mexe nisso, so nos canais de cor e no tamanho.
  *
- * Formas usam o sprite da especie base (a tela avisa).
+ * Formas tem sprite proprio (indice global em POKE_FORMAS);
+ * as 8 sem sprite na fonte (284-291, montarias Koraidon/
+ * Miraidon) caem para o sprite da especie base no main.c, com
+ * aviso na pagina de detalhes.
  * O lodepng.c/h e o LodePNG oficial (licenca zlib, incluido aqui
  * para o build nao depender de pacote portlibs; compilado como C). */
 
@@ -248,6 +254,33 @@ int sprite_carregar(u16 dex, Sprite *sp) {
 
 int sprite_carregar_reduzido(u16 dex, Sprite *sp, int maxDim) {
     return carregar_dex(dex, sp, maxDim);
+}
+
+static int carregar_forma(int formaGlobal, Sprite *sp, int maxDim) {
+    char path[128];
+
+    if (sp == NULL || formaGlobal < 0) return 0;
+    memset(sp, 0, sizeof(*sp));
+
+    /* (1) SD: sobrescrita opcional (sprites personalizados). */
+    snprintf(path, sizeof(path), SPRITE_DIR "/formas/%03d.png", formaGlobal);
+    if (tentar_carregar(path, sp, maxDim)) return 1;
+
+    /* (2) RomFS embutido: padrao, sem configuracao do usuario. */
+    snprintf(path, sizeof(path), SPRITE_ROMFS_DIR "/formas/%03d.png",
+             formaGlobal);
+    if (tentar_carregar(path, sp, maxDim)) return 1;
+
+    /* Sem sprite da forma (8 montarias): main.c usa a especie base. */
+    return 0;
+}
+
+int sprite_carregar_forma(int formaGlobal, Sprite *sp) {
+    return carregar_forma(formaGlobal, sp, 0);
+}
+
+int sprite_carregar_forma_reduzido(int formaGlobal, Sprite *sp, int maxDim) {
+    return carregar_forma(formaGlobal, sp, maxDim);
 }
 
 void sprite_liberar(Sprite *sp) {

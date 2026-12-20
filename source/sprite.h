@@ -34,9 +34,17 @@ typedef struct {
  * Retorna 1 e preenche sp (sp->ok = 1) se carregou; retorna 0 se o
  * arquivo nao existe em nenhum dos dois lugares, nao e PNG valido
  * ou e grande demais — nesse caso o app desenha o emblema do tipo
- * e continua normalmente. Formas usam o sprite da especie base
- * (ex.: Rotom-Wash mostra o Rotom) — a tela avisa isso. */
+ * e continua normalmente. */
 int sprite_carregar(u16 dex, Sprite *sp);
+
+/* Sprite da FORMA (indice global em POKE_FORMAS, 0..296 — mesma
+ * ordem da Pokedex 3DS edition): romfs:/sprites/formas/%03d.png
+ * (96x96, mesmo padrao/bswap32), com sobrescrita opcional no SD em
+ * sdmc:/3ds/PokemonComparator/sprites/formas/%03d.png.
+ * 289 das 297 formas tem sprite embutido; retorna 0 nas 8 sem
+ * sprite na fonte (284-291, montarias Koraidon/Miraidon) — quem
+ * chama cai para o sprite da especie base e avisa nos detalhes. */
+int sprite_carregar_forma(int formaGlobal, Sprite *sp);
 
 /* Igual a sprite_carregar(), mas pre-reduz a imagem para caber em
  * maxDim x maxDim (media de area com peso do alfa) antes de subir
@@ -46,6 +54,10 @@ int sprite_carregar(u16 dex, Sprite *sp);
  * pre-reducao a textura cai para 64x64 (16 KB) e a minificacao
  * final 48 -> 40px fica suave com GPU_LINEAR. */
 int sprite_carregar_reduzido(u16 dex, Sprite *sp, int maxDim);
+
+/* Igual a sprite_carregar_forma(), mas pre-reduzido (grade 6x5
+ * da lista de formas, maxDim = 48). */
+int sprite_carregar_forma_reduzido(int formaGlobal, Sprite *sp, int maxDim);
 
 /* Libera a textura (chamar antes de recarregar ou ao sair). */
 void sprite_liberar(Sprite *sp);
