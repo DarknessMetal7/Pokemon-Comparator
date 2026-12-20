@@ -22,7 +22,7 @@ Repositório: https://github.com/DarknessMetal7/Comparador-de-Pokemon
 | L / R | Rolar a grade de página (anterior / próxima) |
 | A | Escolher para o Lado 1, depois para o Lado 2 (A de novo troca o Lado 2) |
 | A (num Pokémon já escolhido) | Abrir a **página de detalhes** dele |
-| Botões de toque | **Buscar** (letra) / **Formas** ⇄ **Espécies** (1025 ⇄ 58) / **Limpar** / **Ajuda** |
+| Botões de toque | **Buscar** (letra) / **Formas** ⇄ **Espécies** (1025 ⇄ 297) / **Limpar** / **Ajuda** |
 | Y | Busca por letra (Cima/Baixo ou L/R muda a letra, A aplica, B cancela, X limpa o filtro) |
 | X | Limpar a seleção (os dois lados) |
 | B | Voltar (cancela a busca, limpa o último lado ou o filtro; sem nada, pede confirmação para sair) |
@@ -47,15 +47,15 @@ Requisitos: 3DS com CFW (Luma3DS). Funciona 100% offline.
 
 ## Cobertura
 
-- **Todos os 1025 Pokémon** (Gens 1–9) + **58 formas regionais** (Alola, Galar, Hisui, Paldea).
+- **Todos os 1025 Pokémon** (Gens 1–9) + **297 formas** (regionais de Alola/Galar/Hisui/Paldea, Mega Evoluções, Gigantamax e demais formas alternativas — mesma tabela e mesma ordem da Pokédex 3DS edition), cada uma com **sprite próprio embutido** em 289 delas.
 - Espécies/formas de qualquer geração aparecem **iguais às demais, sem contorno vermelho e sem texto de vitrine**: o contorno vermelho é só para os editores de save (Editor/Cloner), onde ele indica que não dá para injetar naquele jogo. Este app não injeta nem clona nada — só compara, então não há o que bloquear.
 - A comparação de vantagem de tipo usa a tabela de efetividade da Gen 6+ (inclui o tipo Fada). O multiplicador é exato: 0x, 0.25x, 0.5x, 1x, 2x e 4x.
 
 ## Sprites
 
-Os sprites dos 1025 Pokémon **vêm EMBUTIDOS no app** (`romfs:/sprites/NNNN.png`, PNGs 96x96, fonte PokeAPI/sprites) — **zero configuração, zero arquivos no SD**. O app carrega do romfs, sob demanda, só o que está na tela: a **página atual da grade** (30 sprites pré-reduzidos a 48px, cache por página, ~480 KB) + os **sprites grandes do cursor e dos 2 lados** (96px, 64 KB cada; ~672 KB no total), porque os 1025 sprites **não cabem na VRAM do 3DS** (só 6 MB) — o app nunca carrega o pacote inteiro. As cores foram corrigidas (o lodepng entrega R,G,B,A e o GPU_RGBA8 espera A,B,G,R; a inversão de bytes `__builtin_bswap32` no upload acabou com os sprites cinza/desbotados). O pacote embutido pesa ~1,1 MB, então o `.cia`/`.3dsx` cresce só ~1,1 MB.
+Os sprites dos 1025 Pokémon + **289 das 297 formas** **vêm EMBUTIDOS no app** (`romfs:/sprites/NNNN.png` e `romfs:/sprites/formas/NNN.png` pelo índice global da forma, PNGs 96x96, fonte PokeAPI/sprites — os mesmos da Pokédex). Faltam só as **8 formas de montaria/modo do Koraidon e do Miraidon** (índices 284–291), sem sprite na fonte: elas mostram o sprite da espécie base, com aviso na página de detalhes — **zero configuração, zero arquivos no SD**. O app carrega do romfs, sob demanda, só o que está na tela: a **página atual da grade** (30 sprites pré-reduzidos a 48px, cache por página, ~480 KB) + os **sprites grandes do cursor e dos 2 lados** (96px, 64 KB cada; ~672 KB no total), porque os 1025 sprites **não cabem na VRAM do 3DS** (só 6 MB) — o app nunca carrega o pacote inteiro. As cores foram corrigidas (o lodepng entrega R,G,B,A e o GPU_RGBA8 espera A,B,G,R; a inversão de bytes `__builtin_bswap32` no upload acabou com os sprites cinza/desbotados). O pacote embutido pesa ~1,6 MB, então o `.cia`/`.3dsx` cresce só ~1,6 MB.
 
-**Sobrescrita opcional no SD:** se você quiser um sprite personalizado para alguma espécie, coloque o PNG em `sdmc:/3ds/PokemonComparator/sprites/NNNN.png` (um PNG por espécie, nomeado pelo número da Pokédex com 4 dígitos — ex.: `0001.png` = Bulbasaur, `0025.png` = Pikachu). O app procura **primeiro no SD e depois no romfs** — o arquivo do SD vence. Formas usam o sprite da espécie base. Sem sprite em nenhum dos dois lugares, o app desenha o **emblema do tipo** e continua com todas as informações em texto — o app funciona 100% sem sprites.
+**Sobrescrita opcional no SD:** se você quiser um sprite personalizado para alguma espécie, coloque o PNG em `sdmc:/3ds/PokemonComparator/sprites/NNNN.png` (um PNG por espécie, nomeado pelo número da Pokédex com 4 dígitos — ex.: `0001.png` = Bulbasaur, `0025.png` = Pikachu). O app procura **primeiro no SD e depois no romfs** — o arquivo do SD vence. Para uma forma, o caminho é `sdmc:/3ds/PokemonComparator/sprites/formas/NNN.png` (índice global da forma, 3 dígitos). Sem sprite em nenhum dos dois lugares, o app desenha o **emblema do tipo** e continua com todas as informações em texto — o app funciona 100% sem sprites.
 
 **Como obter sprites personalizados:** use a ferramenta `tools/download_sprites.py` (não baixa nada sozinha — você escolhe os Dex):
 
@@ -68,7 +68,7 @@ python3 tools/download_sprites.py --check --dest ./sprites           # lista o q
 
 Depois copie só os PNGs que quiser sobrescrever para o SD: `sdmc:/3ds/PokemonComparator/sprites/`. Fontes: **PokeAPI/sprites** (sprites dos jogos, 96x96, padrão) e **assets.pokemon.com** (arte oficial da Pokédex, 475x475) — as duas citadas no cabeçalho do script. Também dá para usar o pacote de sprites do **PKSM** (os arquivos têm o mesmo formato PNG por número).
 
-**No repositório:** os 1025 PNGs **não vão soltos** (o upload web não aguenta 1025 arquivos) — vão num zip em `tools/sprites.zip` (mesma estrutura `sprites/NNNN.png`) e são extraídos para `romfs/sprites/` pelo workflow do GitHub Actions **antes** do `make` (ver `.github/workflows/build.yml`, passo "Extrair sprites embutidos p/ romfs", com verificação de contagem = 1025). O diretório `romfs/` local já contém os 1025 PNGs (copiados do projeto irmão Pokémon Save Editor — mesma fonte, mesmos arquivos).
+**No repositório:** os 1314 PNGs (1025 espécies + 289 formas) **não vão soltos** — vão num zip em `tools/sprites.zip` (estrutura `sprites/NNNN.png` + `sprites/formas/NNN.png`) e são extraídos para `romfs/sprites/` pelo workflow do GitHub Actions **antes** do `make` (ver `.github/workflows/build.yml`, passo "Extrair sprites embutidos p/ romfs", com verificação de contagem = 1025 + 289). O workflow **não usa cache da pasta `tools/`** (o cache restaurava o `sprites.zip` antigo por cima do checkout).
 
 **Detalhe técnico:** o PNG é decodificado com lodepng e reescrito em blocos 8x8 (ordem de Morton), como a GPU do 3DS espera. **Orientação verificada:** o sprite aparece de pé — a escrita e as UVs (`top=1.0`, `bottom=1-h/th`) reproduzem exatamente o layout do conversor tex3ds oficial e do carregador de PNG do Anemone3DS, dois pipelines conhecidos como corretos (ver comentário em `source/sprite.c`). Se mesmo assim aparecer de cabeça para baixo no primeiro teste no 3DS, a correção é trocar `top`/`bottom` em `source/sprite.c` (uma linha só).
 
@@ -86,7 +86,7 @@ Depois copie só os PNGs que quiser sobrescrever para o SD: `sdmc:/3ds/PokemonCo
   - **Evoluções e sugestão (nature + item):** do projeto irmão **Pokédex 3DS edition** (`source/guias.c`): a linha de evolução em pt-BR e o set singles (item, habilidade, nature). A sugestão é marcada **(SUGESTAO)** quando o set foi gerado por modelo (800 das 1025 espécies) e **(consagrado)** quando é set reconhecido de competitivo (225 espécies). Leia a sugestão como sugestão, não como fato oficial.
   - **Descrições das habilidades em pt-BR** (`source/habilidades_desc.h`, 286 habilidades): traduzidas/resumidas dos efeitos oficiais dos jogos. **7 descrições** estão marcadas com `[?] ` no início (Commander, Gulp Missile, Mycelium Might, Poison Puppeteer, Tera Shell, Toxic Chain, Wind Power) — são habilidades raras cujo efeito exato não foi confirmado na tradução; a descrição é a melhor aproximação.
   - **Formas usam os dados da espécie base** (learnset, altura, peso, evolução e sugestão) — aproximação documentada: formas regionais podem ter altura/peso e learnset um pouco diferentes da base.
-- **Verificação automática:** `sh tools/check_sintaxe.sh` (sintaxe de todos os `.c` com stubs + harness de dados `tools/check_data.c`): **6.236 checagens, 0 falhas** — 1025 espécies, 58 formas, altura/peso/BST das 10 espécies acima, learnsets, evoluções, sugestões, 286 descrições de habilidades e a tabela de tipos.
+- **Verificação automática:** `sh tools/check_sintaxe.sh` (sintaxe de todos os `.c` com stubs + harness de dados `tools/check_data.c`): **6.835 checagens, 0 falhas** — 1025 espécies, 297 formas (sanidade de todas), altura/peso/BST das 10 espécies acima, learnsets, evoluções, sugestões, 286 descrições de habilidades e a tabela de tipos.
 
 ## Ferramentas (`tools/`)
 
@@ -94,7 +94,8 @@ Depois copie só os PNGs que quiser sobrescrever para o SD: `sdmc:/3ds/PokemonCo
 |---|---|
 | `gerar_dados.py` | Gera `source/dados_extra.c/.h` a partir dos CSVs do PokeAPI + `guias.c` do Pokédex 3DS (`--download` baixa os CSVs; `--csv-dir` aponta para eles) |
 | `download_sprites.py` | Baixa sprites para sobrescrever os embutidos no SD (`--dex 1-151`, `--dex all`, `--source pokeapi`/`official`, `--check` lista o que falta) |
-| `sprites.zip` | Os 1025 PNGs embutidos (`sprites/NNNN.png`) — extraídos para `romfs/sprites/` pelo workflow antes do `make` |
+| `sprites.zip` | Os 1314 PNGs embutidos (1025 espécies + 289 formas) — extraídos para `romfs/sprites/` pelo workflow antes do `make` |
+| `check_sprites.py` | Confere o zip (1025 + 289/297, faltantes 284–291, PNG 96x96), bswap32, fallback da forma, build.yml sem cache de `tools/`, RSF 64MB e BGM em loop/silêncio sem dspfirm |
 | `check_sintaxe.sh` | `gcc -fsyntax-only` com stubs + roda o harness de dados |
 | `check_data.c` | Harness: contagens, 10 espécies conferidas à mão, learnsets, evoluções, sugestões, habilidades, tipos |
 | `stubs/` | Headers mínimos de libctru/citro2d só para a checagem no PC (o build real é no GitHub Actions) |
@@ -114,7 +115,7 @@ Tema escuro, referência a Umbreon/Dark. `icon.png` (48x48), `banner.png` (256x1
 - **Visual novo (grade Opção A) ainda não testado em 3DS real** — o build é no GitHub Actions; o teste no console ainda precisa acontecer (o app não escreve em save nenhum).
 - Sprites: embutidos no romfs — funcionam com zero arquivos no SD; o SD só serve como sobrescrita opcional (ver "Sprites").
 - Orientação do sprite: verificada contra o código-fonte do tex3ds e do Anemone3DS — o sprite aparece de pé, sem correção (ver comentário em `source/sprite.c`).
-- A lista de formas (botão **Formas**) tem 58 entradas; a busca por letra nela só encontra letras que existem em nomes de formas (A, B, G, H, P).
+- A lista de formas (botão **Formas**) tem 297 entradas; 8 delas (montarias Koraidon/Miraidon) mostram o sprite da espécie base por falta de sprite na fonte.
 - Learnset: grupo de versão mais recente (até Legends: Z-A); golpes removidos em jogos mais novos podem não aparecer, exceto os 4 principais (sempre incluídos).
 - Formas: altura, peso, learnset, evolução e sugestão são os da espécie base (aproximação).
 - 7 descrições de habilidades marcadas com `[?] ` (ver "Dados e fontes").
