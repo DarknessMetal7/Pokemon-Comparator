@@ -61,6 +61,8 @@
 #include "dados_extra.h"
 #include "sprite.h" /* sprites embutidos no romfs (source/sprite.c) */
 #include "bgm.h"    /* musica de fundo em loop via NDSP (source/bgm.c) */
+#include "logo_som.h"
+#include "logo_efeito.h" /* fade/zoom/brilho da logo */ /* riff oficial da logo Team Darkness Metal */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -226,7 +228,9 @@ static C3D_RenderTarget *botTarget = NULL;
 static C2D_SpriteSheet sheet = NULL;
 static C2D_Image imgTop;
 static C2D_Image imgBot;
+static C2D_Image imgLogo; /* logo Team Darkness Metal: ultimo indice do atlas (2) */
 static int bgOk = 0;
+static int logoOk = 0;
 static C2D_TextBuf textBuf = NULL;
 /* Profundidades: texto (0.75) acima de sprite (0.6), selos (0.65) e
  * molduras; dialogos sobem painel/texto acima do overlay (0.85). */
@@ -379,6 +383,9 @@ static void carregarPaginaGrade(void) {
     int pagina = paginaAtual();
     int base, i;
     if (gradeSpritesPagina == pagina && gradeSpritesVersao == viewVersao) return;
+    /* Saida sem crash (2026-12-22, mesmo defeito do Editor):
+     * sincronizar a GPU antes de apagar textura/target. */
+    C3D_FrameSync();
     for (i = 0; i < GRADE_MAX_SPRITES; i++) sprite_liberar(&gradeSprites[i]);
     base = pagina * GRID_PER_PAGE;
     for (i = 0; i < GRADE_MAX_SPRITES; i++) {
@@ -1190,6 +1197,51 @@ static void desenharDetalheBaixo(void) {
     botao(86.0f, 186.0f, 148.0f, 28.0f, "Voltar (B)", 0);
 }
 
+
+/* Logo Team Darkness Metal (2026-12-29): splash de abertura, antes da
+ * interface e da BGM. A imagem 400x240 e o ULTIMO item do atlas
+ * (gfx/sprites.t3s), pra nao deslocar os indices que ja existiam.
+ * Fica ~2,4 s (144 quadros a 60 fps) na tela de cima inteira, sem
+ * corte, com a tela de baixo preta; qualquer botao/toque pula.
+ * Retorna 1 pra abrir o app e 0 se o aptMainLoop() pediu pra sair
+ * (HOME/fechar durante a logo): nesse caso o main vai direto pra
+ * limpeza e sai limpo, sem travar. Se a logo nao carregar
+ * (logoOk == 0), retorna 1 na hora: falha da logo nunca impede o
+ * app de abrir. Efeito: fade-in/out, zoom sutil centrado ate 100%
+ * (sem cortar) e leve pulso de brilho, junto do riff. */
+static int mostrarLogoTeam(void) {
+    int quadro;
+    if (logoOk == 0 || topTarget == NULL || botTarget == NULL) return 1;
+    logo_som_tocar(); /* riff junto da logo, antes da UI/BGM */
+    for (quadro = 0; quadro < 144; quadro++) {
+        if (!aptMainLoop()) { logo_som_parar(); return 0; }
+        hidScanInput();
+        if (hidKeysDown() != 0) break;
+        C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+        C2D_TargetClear(topTarget, C2D_Color32(0, 0, 0, 255));
+        C2D_SceneBegin(topTarget);
+        {
+            float escala = logo_efeito_escala(quadro);
+            int alfa = logo_efeito_alfa(quadro);
+            int brilho = logo_efeito_brilho(quadro);
+            C2D_DrawImageAt(imgLogo, (400.0f - 400.0f * escala) / 2.0f,
+                            (240.0f - 240.0f * escala) / 2.0f, 0.0f, NULL,
+                            escala, escala);
+            if (brilho > 0)
+                C2D_DrawRectSolid(0.0f, 0.0f, 0.85f, 400.0f, 240.0f,
+                                  C2D_Color32(255, 255, 255, (u8)brilho));
+            if (alfa > 0)
+                C2D_DrawRectSolid(0.0f, 0.0f, 0.9f, 400.0f, 240.0f,
+                                  C2D_Color32(0, 0, 0, (u8)alfa));
+        }
+        C2D_TargetClear(botTarget, C2D_Color32(0, 0, 0, 255));
+        C2D_SceneBegin(botTarget);
+        C3D_FrameEnd(0);
+    }
+    logo_som_parar(); /* pular/fim corta o riff antes da BGM */
+    return 1;
+}
+
 /* ---------- desenho geral ---------- */
 static void drawUI(void) {
     /* Sprites antes do frame: cache da grade + previa do cursor.
@@ -1342,20 +1394,31 @@ int main(int argc, char *argv[]) {
     botTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     textBuf = C2D_TextBufNew(4096);
 
+    /* Backgrounds + logo embutidos (via tex3ds/bin2o), carregados
+     * antes da interface e da BGM pra logo abrir o app. Ordem do
+     * atlas (gfx/sprites.t3s): 0 = top.png, 1 = bottom.png,
+     * 2 = logo_team.png (ultimo, sem deslocar os anteriores).
+     * Se falhar, o fundo fica escuro solido (bgOk = 0) e a logo e
+     * pulada (logoOk = 0) — o app abre igual. */
+    sheet = C2D_SpriteSheetLoadFromMem(sprites_t3x, sprites_t3x_size);
+    if (sheet != NULL && C2D_SpriteSheetCount(sheet) >= 2) {
+        imgTop = C2D_SpriteSheetGetImage(sheet, 0);
+        imgBot = C2D_SpriteSheetGetImage(sheet, 1);
+        bgOk = (imgTop.tex != NULL && imgBot.tex != NULL) ? 1 : 0;
+        if (C2D_SpriteSheetCount(sheet) > 2) {
+            imgLogo = C2D_SpriteSheetGetImage(sheet, 2);
+            logoOk = (imgLogo.tex != NULL) ? 1 : 0;
+        }
+    }
+
+    /* Logo Team Darkness Metal. Se o HOME/fechar pedir pra sair
+     * durante a logo, pula interface/BGM e vai pra limpeza. */
+    if (mostrarLogoTeam()) {
     /* Romfs embutido (.3dsx/.cia): sprites em romfs:/sprites/ e a
      * musica em romfs:/bgm.wav. Sem romfs, so a sobrescrita
      * opcional do SD funciona e o resto usa o emblema do tipo. */
     romfsOk = (romfsInit() == 0);
     bgm_init(); /* dubstep-metal em loop; sem DSP/arquivo = silencio */
-
-    /* Backgrounds embutidos (top.png / bottom.png via tex3ds/bin2o).
-     * Se falhar, o fundo fica escuro solido (bgOk = 0). */
-    sheet = C2D_SpriteSheetLoadFromMem(sprites_t3x, sprites_t3x_size);
-    if (sheet != NULL) {
-        imgTop = C2D_SpriteSheetGetImage(sheet, 0);
-        imgBot = C2D_SpriteSheetGetImage(sheet, 1);
-        bgOk = (imgTop.tex != NULL && imgBot.tex != NULL) ? 1 : 0;
-    }
 
     msgColor = COL_GREEN;
     rebuildView();
@@ -1536,6 +1599,14 @@ int main(int argc, char *argv[]) {
         svcSleepThread(2 * 1000 * 1000LL); /* cede CPU p/ NDSP/BGM: sem desenhar, o vblank retorna na hora e o laco (prioridade 16) sufocava a musica */
     }
 
+    } /* fim do if (mostrarLogoTeam()) */
+
+    /* Saida sem crash (2026-12-22, mesmo defeito/correcao do Editor
+     * e do Tomodachi): sincronizar a GPU antes de liberar
+     * texturas/sheet/targets — sem isso, sair (B/B, START no HBL ou
+     * fechar pelo HOME) podia crashar com a GPU ainda usando a
+     * textura liberada. */
+    C3D_FrameSync();
     for (i = 0; i < GRADE_MAX_SPRITES; i++) sprite_liberar(&gradeSprites[i]);
     sprite_liberar(&spriteGrande);
     sprite_liberar(&sprLado[0]);
@@ -1543,8 +1614,10 @@ int main(int argc, char *argv[]) {
     if (sheet != NULL) C2D_SpriteSheetFree(sheet);
     if (textBuf != NULL) C2D_TextBufDelete(textBuf);
     bgm_exit(); /* antes do romfsExit: o BGM le romfs:/bgm.wav */
-    romfsExit();
+    if (romfsOk) romfsExit();
     C2D_Fini();
+    if (topTarget != NULL) { C3D_RenderTargetDelete(topTarget); topTarget = NULL; }
+    if (botTarget != NULL) { C3D_RenderTargetDelete(botTarget); botTarget = NULL; }
     C3D_Fini();
     gfxExit();
     return 0;

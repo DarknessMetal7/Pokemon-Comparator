@@ -2,6 +2,8 @@
 
 > Nome anterior: **Comparador de Pokémon** — renomeado para **Pokémon Comparator** em 04/12/2026 (o repositório no GitHub será renomeado na hora do upload).
 
+> **Som da logo (2026-12-29):** a logo Team Darkness Metal entra com fade-in suave, zoom sutil centrado sem cortar, leve pulso de brilho e fade-out; junto dela toca o riff de guitarra metal oficial aprovado pelo Guigo, embutido em 22050 Hz e volume seguro; pular a logo corta o som, a BGM só começa depois e falha de áudio nunca impede o app de abrir. No teste em aparelho, confira efeito e som na logo, corte ao pular/HOME e BGM sem sobreposição.
+
 **por DarknessMetal7**
 
 Escolha **dois Pokémon** na **grade de toque 6×5** da tela de baixo (visual Opção A estilo PKSM, igual ao da Pokédex 3DS edition: sprites grandes e espaçados, barrinha lateral de rolagem) e compare lado a lado na tela de cima: cartão de cada lado com sprite grande, nome, número na Pokédex, tipos, habilidades e golpes principais; abaixo, stats base (HP, Ataque, Defesa, Sp. Atk, Sp. Def, Velocidade) + total e **quem leva vantagem de tipo contra quem** (melhor STAB de cada lado). As barras de stats mostram o **vencedor de cada stat em verde**. O lado ainda vazio mostra a **prévia grande do Pokémon sob o cursor** (moldura amarela), para decidir antes de confirmar. Toca a **música dubstep-metal** em loop (embutida) e o `.cia` tem som de banner próprio.
@@ -11,6 +13,12 @@ Aperte **A num Pokémon já escolhido** para abrir a **página de detalhes** del
 O app **NÃO edita saves** — só compara. Não há nenhuma função de injeção ou clone.
 
 Repositório: https://github.com/DarknessMetal7/Comparador-de-Pokemon
+
+## Atualização 2026-12-29 — logo Team Darkness Metal + saída sem crash
+
+- **Logo de abertura:** ao abrir, aparece a logo **Team Darkness Metal** (`gfx/logo_team.png`, 400×240) inteira na tela de cima, com a tela de baixo preta, por ~2,4 segundos, antes da interface e da música. Qualquer botão ou toque pula a logo. Se a logo falhar ao carregar, o app abre normalmente, sem ela.
+- **Correção do crash ao sair:** a saída agora sincroniza a GPU (`C3D_FrameSync()`) antes de liberar texturas/folha de sprites, o mesmo conserto já aplicado no Editor e no Tomodachi — sair pelo B/B, pelo START (no Homebrew Launcher) ou fechando pelo HOME não deve mais crashar. Apertar HOME durante a logo também sai limpo.
+- **Teste no 3DS:** desinstale o `.cia` antigo e instale o novo (não instale por cima). Confira: a logo aparece ao abrir, um botão/toque pula, a música só começa depois da logo, e sair pelo **START** e pelo **HOME** não trava nem crasha.
 
 ## Controles
 

@@ -41,6 +41,7 @@ void C2D_DrawText(const C2D_Text *text, unsigned int flags, float x, float y, fl
 C2D_SpriteSheet C2D_SpriteSheetLoadFromMem(const void *mem, size_t size);
 void C2D_SpriteSheetFree(C2D_SpriteSheet sheet);
 C2D_Image C2D_SpriteSheetGetImage(C2D_SpriteSheet sheet, size_t index);
+size_t C2D_SpriteSheetCount(C2D_SpriteSheet sheet);
 void C2D_DrawImageAt(C2D_Image img, float x, float y, float z, const void *params, float scaleX, float scaleY);
 void C2D_DrawRectSolid(float x, float y, float z, float w, float h, u32 color);
 void C2D_DrawCircleSolid(float x, float y, float z, float radius, u32 color);
